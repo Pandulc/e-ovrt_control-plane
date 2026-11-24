@@ -1,5 +1,21 @@
 # Progreso
 
+## 2026-11-23 — el asociador de la lectura por sujeto pasa a BoT-SORT
+
+- **`trackers/`** (paquete nuevo): `botsort` (por defecto), `bytetrack` y `simple_iou` detras de
+  `build_tracker`. `input.tracker.{type, params}` lo elige desde la config; sin esa seccion corre
+  `botsort`.
+- **Codigo de terceros** en `trackers/_vendor/` (BoT-SORT y ByteTrack, licencia MIT), con su
+  procedencia. Los tests comparan las identidades con las de las implementaciones de referencia.
+- **numpy, scipy y lap** pasan a ser dependencias del paquete (antes eran un extra); el
+  `Dockerfile` vuelve a instalar el paquete sin extras.
+- **Sin track no hay juicio por sujeto:** las personas que no llegan a tener track reciben un id
+  de un solo cuadro (`untracked_...`).
+- **Reglas de analisis** `cr01_cr02_v2_sens_persona070[_subject]`: la regla oficial con la
+  confianza minima de la persona en 0,70 en lugar de 0,35. No reemplazan a la oficial.
+- `tools/track_detections`: `--tracker` y `--param`.
+- Detalle: `docs/architecture.md`, seccion "Identidad por sujeto".
+
 ## 2026-08-19 — puesta al dia (commits sin documentar) + limpieza + imagen Docker
 
 Una linea por commit no documentado desde la entrada anterior:

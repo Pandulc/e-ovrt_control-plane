@@ -74,9 +74,17 @@ El pattern set oficial y UNICO vigente es `configs/patterns/cr01_cr02_v2.yaml` (
 > `cr01_cr02_edir_v1.yaml` (evidencia **directa** — `person_without_helmet_direct` /
 > `person_without_vest_direct`, campaña D1), `cr01_cr02_hyb_or_v1.yaml` (hibrido OR, campaña H1)
 > y `cr01_bare_head_v1.yaml` (CR-01 por `bare_head`, campaña B1). La identidad por sujeto de G1
-> se habilita ademas con `input.track_persons: true` (tracker IoU por `source_id`, ver
+> se habilita ademas con `input.track_persons: true` (un asociador por `source_id`, ver
 > `docs/architecture.md`; sin `track_id` degrada a escena con causa `no_track_id`). Ninguno de
 > ellos reemplaza a `v2` como set oficial.
+>
+> ✎ **2026-11-23 — el asociador de la lectura por sujeto es BoT-SORT.** `input.tracker.type` elige
+> entre `botsort` (el de la plataforma, y el que corre si la config no dice otro), `bytetrack` y
+> `simple_iou` (el anterior, propio; quedan como contraste). BoT-SORT corre sin re-identificacion ni
+> compensacion de camara, con los valores de su repositorio; el codigo de terceros esta en
+> `src/eovrt_control/trackers/_vendor/`, con su licencia y su procedencia. Una persona que no llega
+> a tener track recibe un id de un solo cuadro (`untracked_...`) y por sujeto no se la juzga.
+> Detalle en `docs/architecture.md`, seccion "Identidad por sujeto".
 
 ## Simulacion temporal CR-01/CR-02
 

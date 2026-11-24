@@ -30,7 +30,7 @@ def build_bus_source(config: ReplayConfig, control_run_id: str) -> MediaEventSou
         raise ValueError("input.bus no esta configurado")
     bus = config.input.bus
     return maybe_track(_build_bus_source(config, control_run_id, bus),
-                       config.input.track_persons)
+                       config.input.track_persons, tracker=config.input.tracker)
 
 
 def _build_bus_source(config: ReplayConfig, control_run_id: str, bus) -> BusSource:

@@ -39,6 +39,38 @@ class BusInputSection(BaseModel):
     finish: BusFinishSection = Field(default_factory=BusFinishSection)
 
 
+class TrackerSection(BaseModel):
+    """Quien asigna la identidad cuando `input.track_persons` esta activo.
+
+    Sin esta seccion corre el asociador de la plataforma (`eovrt_control.trackers.DEFAULT_TRACKER`,
+    BoT-SORT desde el 2026-11-23, ADR-021).
+
+      - `botsort`: BoT-SORT (Aharon et al., 2022), sin re-identificacion ni compensacion de camara.
+      - `bytetrack`: ByteTrack (Zhang et al., 2022). Contraste.
+      - `simple_iou`: el asociador propio de la primera version. Contraste; hay que pedirlo.
+
+    Los dos primeros corren con los valores por defecto de su repositorio original; `params` solo
+    hace falta para apartarse de ellos, y se valida contra los parametros que ese algoritmo acepta
+    (`eovrt_control.trackers.TRACKER_PARAMS`).
+    """
+
+    type: Literal["simple_iou", "bytetrack", "botsort"] = "botsort"
+    params: dict[str, float] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_params(self) -> "TrackerSection":
+        from eovrt_control.trackers import TRACKER_PARAMS
+
+        validos = TRACKER_PARAMS[self.type]
+        desconocidos = sorted(set(self.params) - set(validos))
+        if desconocidos:
+            raise ValueError(
+                f"input.tracker.params: {desconocidos} no son parametros de {self.type!r} "
+                f"(validos: {', '.join(validos)})"
+            )
+        return self
+
+
 class InputSection(BaseModel):
     type: Literal["media_jsonl", "bus"] = "media_jsonl"
     path: str | None = None
@@ -49,6 +81,8 @@ class InputSection(BaseModel):
     # esto ninguna corrida existente cambia de comportamiento. Aplica a `media_jsonl`
     # (DBE) y a `bus` (EBE live) por igual — decora la FUENTE, no el productor.
     track_persons: bool = False
+    # Con que algoritmo. `None` = el de la plataforma (`DEFAULT_TRACKER`); ver `TrackerSection`.
+    tracker: TrackerSection | None = None
 
     @model_validator(mode="after")
     def validate_shape(self) -> "InputSection":

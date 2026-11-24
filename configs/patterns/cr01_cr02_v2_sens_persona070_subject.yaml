@@ -1,0 +1,59 @@
+pattern_set:
+  id: cr01_cr02_v2_sens_persona070_subject
+  description: >
+    ANALISIS DE SENSIBILIDAD, NO ES UN PATTERN SET OFICIAL. Respecto de `cr01_cr02_v2_subject` cambia una
+    sola cosa, en CR-01 y en CR-02: `min_subject_confidence` 0.35 -> 0.70. La regla deja de juzgar
+    a una persona en los cuadros en que el detector la ve con menos de 0,70 de confianza.
+    Por que 0,70: es la confianza con que nace un track en BoT-SORT (`new_track_thresh` de su
+    repositorio), el asociador de la lectura por sujeto desde el 2026-11-23. Sirve para separar dos
+    efectos que con ese asociador llegan juntos: sostener la falta por persona (identidad) y no
+    juzgar a las personas dudosas (juzgabilidad). Granularidad: sujeto. Se mide en ALR-15, ALR-16 y
+    DEN-08 a DEN-11 (doc 134 SS13.24; docs/operacion/148).
+  patterns:
+    - id: CR-01
+      name: person_without_helmet
+      description: "Persona observada sin evidencia asociada de casco (por sujeto)."
+      enabled: true
+      condition_id: CR-01
+      severity: high
+      subject_class: person
+      required_absent_class: helmet
+      granularity: subject
+      region:
+        type: upper_body
+        y_min_ratio: 0.0
+        y_max_ratio: 0.45
+        x_margin_ratio: 0.12
+      evidence:
+        min_subject_confidence: 0.70
+        min_absent_class_confidence: 0.25
+        min_subject_area_px: 400.0
+      timing:
+        confirm_after_frames: 1
+        resolve_after_frames: 1
+        confirm_after_ms: 4000.0
+        resolve_after_ms: 2000.0
+
+    - id: CR-02
+      name: person_without_vest
+      description: "Persona observada sin evidencia asociada de chaleco (por sujeto)."
+      enabled: true
+      condition_id: CR-02
+      severity: medium
+      subject_class: person
+      required_absent_class: vest
+      granularity: subject
+      region:
+        type: torso
+        y_min_ratio: 0.25
+        y_max_ratio: 0.85
+        x_margin_ratio: 0.08
+      evidence:
+        min_subject_confidence: 0.70
+        min_absent_class_confidence: 0.25
+        min_subject_area_px: 400.0
+      timing:
+        confirm_after_frames: 1
+        resolve_after_frames: 1
+        confirm_after_ms: 7000.0
+        resolve_after_ms: 3000.0

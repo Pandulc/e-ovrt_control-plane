@@ -54,7 +54,33 @@ Dos mecanismos opcionales complementan el ciclo de estados:
 
 Ambos son opt-in (sin valor configurado, el comportamiento es el historico).
 
+## Identidad por sujeto
+
 El plano de control no realiza tracking por default. La via preferida sigue siendo que el plano de medios publique un identificador estable de sujeto o track dentro de la evidencia normalizada. Como capacidad de plataforma existe un **tracking opcional de personas** en la entrada (`sources/tracking.py`, opt-in con `input.track_persons: true`, p. ej. `configs/smoke_ebe_b.yaml`): habilita identidad por sujeto cuando la evidencia no trae ids estables. Las metricas MOT quedan fuera de alcance. Cuando los patrones exigen persistencia multi-frame pero las personas solo traen ids autogenerados (`det_NNN`), el replay lo advierte en `summary.warnings`.
+
+✎ 2026-11-23. `TrackingSource` es un decorador de la fuente de eventos: mantiene un asociador por `source_id` y le agrega `track_id` a las detecciones de persona antes de que lleguen al motor. No toca las cajas ni las confianzas, asi que la lectura por sujeto corre sobre las mismas detecciones que la lectura por escena. El asociador se elige con `input.tracker`:
+
+```yaml
+input:
+  track_persons: true
+  tracker:
+    type: botsort        # botsort (por defecto) | bytetrack | simple_iou
+    params: {}           # opcional; solo los parametros que admite ese asociador
+```
+
+| `type` | Que es | Parametros (valor por defecto) |
+|---|---|---|
+| `botsort` | BoT-SORT sin re-identificacion ni compensacion de camara. Es el de la plataforma. | `track_high_thresh` 0,6 · `track_low_thresh` 0,1 · `new_track_thresh` 0,7 · `match_thresh` 0,8 · `lost_ms` 1000 |
+| `bytetrack` | ByteTrack. Contraste. | `track_thresh` 0,5 · `match_thresh` 0,8 · `lost_ms` 1000 |
+| `simple_iou` | El asociador anterior, propio (IoU, centro y area con pesos fijos; asignacion greedy). Contraste. | `iou_threshold`, `max_lost_ms`, `max_lost_frames`, `center_gate_ratio`, `area_ratio_min`, `min_score` |
+
+- **Por que BoT-SORT.** Se eligio entre los asociadores que trabajan solo con detecciones (SORT, ByteTrack, OC-SORT y BoT-SORT), con una regla escrita antes de medir. Los que usan apariencia quedan afuera por diseño: el plano de control no recibe la imagen, y la identidad que maneja es temporal, no personal.
+- **Valores del repositorio de origen, sin ajustar** con los bancos de evaluacion.
+- **Codigo de terceros.** `trackers/_vendor/` trae el codigo copiado de sus repositorios (licencia MIT), con `PROCEDENCIA.md` y la licencia en cada carpeta. Los adaptadores (`trackers/botsort.py`, `trackers/bytetrack.py`) lo llevan a la interfaz de la plataforma. `tests/test_botsort_tracker.py` y `tests/test_bytetrack_tracker.py` comparan sus identidades con las de las implementaciones de referencia (`tests/fixtures/`).
+- **La memoria se declara en milisegundos** (`lost_ms`) y se pasa a cuadros con la cadencia medida del flujo. A cadencia constante da el valor del original.
+- **Quien no llega a tener track no se juzga por sujeto.** BoT-SORT abre un track recien cuando ve a la persona con confianza 0,7. Antes de eso la deteccion recibe un id de un solo cuadro (`untracked_<cuadro>_<k>`), que no acumula tiempo. Toda cifra por sujeto se lee junto con la fraccion de detecciones de persona que quedo sin identidad.
+- **Dependencias:** numpy, scipy y lap, declaradas en `pyproject.toml`.
+- **Fuera de linea:** `python -m eovrt_control.tools.track_detections --tracker botsort [--param NOMBRE=VALOR]` aplica el mismo asociador a un `detections.jsonl`.
 
 ## Persistencia de artefactos
 

@@ -15,6 +15,10 @@ Este modulo convierte esa herramienta en capacidad de plataforma, como decorador
   - **No toca el pipeline congelado** del media-plane.
   - **Es opt-in** (`input.track_persons`, default `false`): ninguna corrida ni config
     existente cambia de comportamiento.
+  - **El algoritmo es elegible** (`input.tracker.type`). El de la plataforma es `botsort`
+    (BoT-SORT, Aharon et al., 2022; ADR-021), y es el que corre sin la seccion. `bytetrack` y
+    `simple_iou` (el asociador propio de la primera version, el de los parrafos de arriba) quedan
+    como contraste. Ver `eovrt_control.trackers`.
 
 Trade-off declarado: el `track_id` NO queda en `detections.jsonl` (la fuente de verdad
 del media-plane), sino en los artefactos del control-plane (`subject_key` de
@@ -49,8 +53,12 @@ class TrackingSource(MediaEventSource):
     cooperativa — cuya alternativa es la trampa SIGABRT de libzmq.
     """
 
-    def __init__(self, inner: MediaEventSource, **tracker_kwargs) -> None:
+    def __init__(self, inner: MediaEventSource, tracker: str | None = None, **tracker_kwargs) -> None:
+        from eovrt_control.trackers import DEFAULT_TRACKER
+
         self._inner = inner
+        # `tracker` elige el algoritmo (`eovrt_control.trackers`); sin el, el de la plataforma.
+        self._tracker_type = tracker or DEFAULT_TRACKER
         self._tracker_kwargs = tracker_kwargs
         self._trackers: dict[str, object] = {}
         self._last_frame: dict[str, int] = {}
@@ -86,11 +94,11 @@ class TrackingSource(MediaEventSource):
         return getattr(self._inner, name)
 
     def _tracker_for(self, source_id: str):
-        from eovrt_labs.perception.tracking import SimpleIoUTracker
+        from eovrt_control.trackers import build_tracker
 
         tracker = self._trackers.get(source_id)
         if tracker is None:
-            tracker = SimpleIoUTracker(**self._tracker_kwargs)
+            tracker = build_tracker(self._tracker_type, **self._tracker_kwargs)
             self._trackers[source_id] = tracker
         return tracker
 
@@ -137,6 +145,14 @@ class TrackingSource(MediaEventSource):
             detection.track_id = track_id
 
 
-def maybe_track(source: MediaEventSource, enabled: bool, **tracker_kwargs) -> MediaEventSource:
-    """Envuelve la fuente si la config lo pide. Punto unico de decision."""
-    return TrackingSource(source, **tracker_kwargs) if enabled else source
+def maybe_track(source: MediaEventSource, enabled: bool, tracker=None, **tracker_kwargs) -> MediaEventSource:
+    """Envuelve la fuente si la config lo pide. Punto unico de decision.
+
+    `tracker` es la seccion `input.tracker` de la config (`TrackerSection`) o `None`; sin ella
+    corre el asociador de la plataforma (`DEFAULT_TRACKER`) con los valores de su repositorio.
+    """
+    if not enabled:
+        return source
+    if tracker is not None:
+        return TrackingSource(source, tracker=tracker.type, **{**tracker.params, **tracker_kwargs})
+    return TrackingSource(source, **tracker_kwargs)

@@ -7,9 +7,10 @@ hechas, de modo que el experimento G0-vs-G1 no necesita re-inferir ni tocar el p
 online — y la comparacion es de variable unica, porque las cajas son bit a bit las
 mismas y solo cambia la granularidad del motor.
 
-Reusa `SimpleIoUTracker` de `eovrt_labs` (IoU + distancia de centro + area, con ventana
-de perdida), que ya esta testeado. Lo que agrega este modulo es el pegamento — y ahi
-estan las trampas:
+Usa el mismo asociador que una corrida (`input.tracker.type`; en la linea de comandos, `--tracker`):
+por defecto el de la plataforma, BoT-SORT. Con `tracker="simple_iou"` reusa `SimpleIoUTracker` de
+`eovrt_labs` (IoU + distancia de centro + area, con ventana de perdida), el de la primera version.
+Lo que agrega este modulo es el pegamento — y ahi estan las trampas:
 
   - Escribe en **`track_id`**, no en `detection_id`. `apply_person_tracking` de labs
     escribe en `detection_id` (bug doc 34 §4.1), que el motor NO lee como identidad.
@@ -53,9 +54,15 @@ def track_persons_in_event(event: dict, tracker) -> dict:
     return dict(event, detections=nuevos)
 
 
-def track_event_stream(in_path: Path, out_path: Path, **tracker_kwargs) -> dict:
-    """Trackea un `detections.jsonl` completo. Devuelve estadisticas de la corrida."""
-    from eovrt_labs.perception.tracking import SimpleIoUTracker
+def track_event_stream(in_path: Path, out_path: Path, tracker: str | None = None, **tracker_kwargs) -> dict:
+    """Trackea un `detections.jsonl` completo. Devuelve estadisticas de la corrida.
+
+    `tracker` elige el algoritmo, igual que `input.tracker.type` en una corrida
+    (`eovrt_control.trackers`); sin el, el de la plataforma (`DEFAULT_TRACKER`).
+    """
+    from eovrt_control.trackers import DEFAULT_TRACKER, build_tracker
+
+    tracker = tracker or DEFAULT_TRACKER
 
     eventos = []
     with Path(in_path).open() as fh:
@@ -65,7 +72,7 @@ def track_event_stream(in_path: Path, out_path: Path, **tracker_kwargs) -> dict:
     # En orden de frame: el tracker asume avance monotono.
     eventos.sort(key=lambda e: (e.get("source") or {}).get("frame_index") or 0)
 
-    tracker = SimpleIoUTracker(**tracker_kwargs)
+    tracker = build_tracker(tracker, **tracker_kwargs)
     vistos: set[str] = set()
     personas = 0
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
@@ -88,6 +95,10 @@ def main() -> int:
     ap.add_argument("--out", dest="dst", required=True, type=Path)
     ap.add_argument("--iou-threshold", type=float, default=None)
     ap.add_argument("--max-lost-ms", type=float, default=None)
+    ap.add_argument("--tracker", choices=["simple_iou", "bytetrack", "botsort"], default=None,
+                    help="por defecto, el asociador de la plataforma")
+    ap.add_argument("--param", action="append", default=[], metavar="NOMBRE=VALOR",
+                    help="parametro del tracker elegido (ver eovrt_control.trackers.TRACKER_PARAMS)")
     a = ap.parse_args()
 
     kwargs = {}
@@ -96,7 +107,11 @@ def main() -> int:
     if a.max_lost_ms is not None:
         kwargs["max_lost_ms"] = a.max_lost_ms
 
-    stats = track_event_stream(a.src, a.dst, **kwargs)
+    for par in a.param:
+        nombre, _, valor = par.partition("=")
+        kwargs[nombre.strip()] = float(valor)
+
+    stats = track_event_stream(a.src, a.dst, tracker=a.tracker, **kwargs)
     print(f"{stats['frames']} frames, {stats['person_detections']} personas, "
           f"{stats['tracks']} tracks -> {a.dst}")
     return 0

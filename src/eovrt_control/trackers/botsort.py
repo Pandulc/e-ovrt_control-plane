@@ -1,0 +1,132 @@
+"""BoT-SORT (Aharon et al., 2022) como asignador de identidad, sin re-identificación ni compensación de cámara.
+
+El algoritmo es el de `_vendor/botsort` (NirAharon/BoT-SORT); este módulo solo lo adapta a la interfaz
+de `TrackingSource`, la misma de `SimpleIoUTracker` y de `ByteTrackTracker`. Es el asociador que ganó la
+comparación del 2026-11-23 (`docs/operacion/datos/148-tracker-propio-vs-bytetrack/`).
+
+Decisiones de integración, todas fuera del algoritmo:
+
+  - **Valores por defecto = los del repositorio original** (`tools/track.py`): confianza alta 0,6, baja
+    0,1, un track nuevo exige 0,7, emparejamiento 0,8 y memoria de 30 cuadros a 30 fps.
+  - **Sin re-identificación ni compensación de cámara:** las dos necesitan imágenes, y el plano de
+    control solo recibe detecciones. La re-identificación, además, es un vector de apariencia por
+    persona: el diseño dice identidad temporal y nada más.
+  - **La memoria se expresa en milisegundos** (`lost_ms`) y se lleva a cuadros con la cadencia medida
+    del flujo, igual que en `ByteTrackTracker`. Con cadencia constante da el valor del original.
+  - **Contador de identidades por instancia.** El original numera con un contador de clase compartido
+    (`BaseTrack._count`) y lo reinicia al construir cada tracker: con dos cámaras, la segunda reiniciaría
+    la numeración de la primera y repetiría identidades. Acá cada tracker guarda y restaura el suyo.
+  - **Salida → detección:** el original informa la caja del track; se la empareja con la detección por
+    IoU (húngaro, costo ≤ 0,5), como hace supervision con ByteTrack.
+  - **Persona sin track informado:** identidad provisional de un solo cuadro (`untracked_<cuadro>_<k>`),
+    como en `ByteTrackTracker`.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+from statistics import median
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+
+from eovrt_control.trackers._vendor.botsort import BoTSORT
+from eovrt_control.trackers._vendor.botsort.basetrack import BaseTrack
+from eovrt_control.trackers import UNTRACKED_PREFIX
+
+_FPS_REFERENCIA = 30.0
+_VENTANA_CADENCIA = 61
+
+
+def _iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    x1 = np.maximum(a[:, None, 0], b[None, :, 0])
+    y1 = np.maximum(a[:, None, 1], b[None, :, 1])
+    x2 = np.minimum(a[:, None, 2], b[None, :, 2])
+    y2 = np.minimum(a[:, None, 3], b[None, :, 3])
+    inter = np.clip(x2 - x1, 0, None) * np.clip(y2 - y1, 0, None)
+    area_a = (a[:, 2] - a[:, 0]) * (a[:, 3] - a[:, 1])
+    area_b = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    den = area_a[:, None] + area_b[None, :] - inter
+    return np.where(den > 0, inter / np.where(den > 0, den, 1), 0.0)
+
+
+def emparejar_salida(cajas: np.ndarray, tracks: list) -> dict[int, int]:
+    """{índice de la detección: identidad del track}, húngaro con costo 1 − IoU ≤ 0,5."""
+    if not len(cajas) or not tracks:
+        return {}
+    costo = 1 - _iou(cajas, np.array([t.tlbr for t in tracks], dtype=float))
+    costo[costo > 0.5] = 0.5 + 1e-4
+    filas, cols = linear_sum_assignment(costo)
+    return {int(i): int(tracks[j].track_id) for i, j in zip(filas, cols) if costo[i, j] <= 0.5}
+
+
+@dataclass
+class BoTSORTTracker:
+    track_high_thresh: float = 0.6
+    track_low_thresh: float = 0.1
+    new_track_thresh: float = 0.7
+    match_thresh: float = 0.8
+    lost_ms: float = 1000.0
+    _bt: Any = field(init=False, repr=False)
+    _count: int = field(default=0, init=False, repr=False)
+    _deltas: deque = field(init=False, repr=False)
+    _last_ts: float | None = field(default=None, init=False, repr=False)
+    _frame_counter: int = field(default=-1, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        args = SimpleNamespace(
+            track_high_thresh=self.track_high_thresh, track_low_thresh=self.track_low_thresh,
+            new_track_thresh=self.new_track_thresh, match_thresh=self.match_thresh,
+            track_buffer=self._cuadros_de_memoria(1000.0 / _FPS_REFERENCIA),
+            proximity_thresh=0.5, appearance_thresh=0.25, with_reid=False, cmc_method="none",
+            name="e-ovrt", ablation=False, mot20=False,
+        )
+        guardado = BaseTrack._count
+        self._bt = BoTSORT(args, frame_rate=_FPS_REFERENCIA)  # reinicia el contador de clase...
+        BaseTrack._count = guardado                          # ...y se lo devolvemos a los demás
+        self._deltas = deque(maxlen=_VENTANA_CADENCIA)
+
+    def _cuadros_de_memoria(self, intervalo_ms: float) -> int:
+        return max(1, int(self.lost_ms / intervalo_ms + 0.5))
+
+    def _medir_cadencia(self, timestamp_ms: float | None) -> None:
+        if timestamp_ms is None:
+            return
+        if self._last_ts is not None and timestamp_ms > self._last_ts:
+            self._deltas.append(timestamp_ms - self._last_ts)
+            self._bt.max_time_lost = self._cuadros_de_memoria(median(self._deltas))
+        self._last_ts = timestamp_ms
+
+    @property
+    def memory_frames(self) -> int:
+        return int(self._bt.max_time_lost)
+
+    def assign(
+        self,
+        person_boxes: list[list[float]],
+        *,
+        confidences: list[float] | None = None,
+        appearance_features: list[Any] | None = None,  # noqa: ARG002 — sin re-identificación
+        frame_index: int | None = None,
+        timestamp_ms: float | None = None,
+    ) -> list[str]:
+        self._frame_counter = self._frame_counter + 1 if frame_index is None else int(frame_index)
+        self._medir_cadencia(timestamp_ms)
+        cajas = np.asarray(person_boxes, dtype=float).reshape(-1, 4)
+        conf = np.ones(len(cajas)) if confidences is None else np.asarray(confidences, dtype=float)
+        dets = np.hstack([cajas, conf[:, None]]) if len(cajas) else np.empty((0, 5))
+        ajeno = BaseTrack._count
+        BaseTrack._count = self._count
+        try:
+            tracks = self._bt.update(dets.copy(), None)
+        finally:
+            self._count = BaseTrack._count
+            BaseTrack._count = ajeno
+        pares = emparejar_salida(cajas, tracks)
+        return [
+            f"subject_{pares[k]:03d}" if k in pares else f"{UNTRACKED_PREFIX}{self._frame_counter}_{k}"
+            for k in range(len(cajas))
+        ]

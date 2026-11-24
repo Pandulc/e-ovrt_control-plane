@@ -12,6 +12,10 @@ dependencies = [
     "msgpack",
     "fastapi>=0.110",
     "uvicorn[standard]",
+    # El asociador de la lectura por sujeto (BoT-SORT y ByteTrack, `eovrt_control.trackers`).
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "lap>=0.5.12",
 ]
 
 [project.optional-dependencies]
@@ -45,6 +49,8 @@ where = ["src"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Codigo de terceros copiado tal cual (ver PROCEDENCIA.md en cada carpeta): no se reformatea ni se corrige.
+extend-exclude = ["src/eovrt_control/trackers/_vendor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

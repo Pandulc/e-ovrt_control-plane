@@ -26,6 +26,7 @@ def run_replay_from_config(
     source = maybe_track(
         JsonlSource(config.resolve_path(config.input.path), prepared.control_run_id),
         config.input.track_persons,
+        tracker=config.input.tracker,
     )
     return execute_over_source(
         config=config,
