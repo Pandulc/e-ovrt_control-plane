@@ -4,6 +4,22 @@ El algoritmo es el de `_vendor/botsort` (NirAharon/BoT-SORT); este módulo solo 
 de `TrackingSource`, la misma de `SimpleIoUTracker` y de `ByteTrackTracker`. Es el asociador que ganó la
 comparación del 2026-11-23 (`docs/operacion/datos/148-tracker-propio-vs-bytetrack/`).
 
+**Cómo empareja (es del original, no se toca).** Cada cuadro, después de predecir los tracks con el filtro
+de Kalman, resuelve hasta tres asignaciones de **costo mínimo** con `lap.lapjv` (Jonker-Volgenant, un
+resolvedor exacto del problema de asignación; `_vendor/botsort/matching.py`):
+
+  1. detecciones de confianza > 0,6 contra los tracks activos y perdidos; costo `1 − IoU·confianza`,
+     se aceptan los pares con costo ≤ 0,8 (`match_thresh`);
+  2. detecciones de confianza entre 0,1 y 0,6 contra los tracks activos que quedaron libres; costo
+     `1 − IoU`, pares con costo ≤ 0,5;
+  3. tracks nacidos en el cuadro anterior contra las detecciones de confianza alta que quedaron
+     libres; costo `1 − IoU·confianza`, pares con costo ≤ 0,7.
+
+Las detecciones de confianza alta que siguen libres abren un track solo si llegan a 0,7. Cada asignación es
+óptima dentro de su ronda; la cascada entre rondas es la prioridad de diseño de ByteTrack. **No es una
+asignación greedy:** greedy era el asociador de la primera versión (`SimpleIoUTracker`), que queda como
+contraste.
+
 Decisiones de integración, todas fuera del algoritmo:
 
   - **Valores por defecto = los del repositorio original** (`tools/track.py`): confianza alta 0,6, baja
@@ -17,7 +33,8 @@ Decisiones de integración, todas fuera del algoritmo:
     (`BaseTrack._count`) y lo reinicia al construir cada tracker: con dos cámaras, la segunda reiniciaría
     la numeración de la primera y repetiría identidades. Acá cada tracker guarda y restaura el suyo.
   - **Salida → detección:** el original informa la caja del track; se la empareja con la detección por
-    IoU (húngaro, costo ≤ 0,5), como hace supervision con ByteTrack.
+    IoU con una asignación de costo mínimo (`scipy.optimize.linear_sum_assignment`, costo ≤ 0,5), como
+    hace supervision con ByteTrack.
   - **Persona sin track informado:** identidad provisional de un solo cuadro (`untracked_<cuadro>_<k>`),
     como en `ByteTrackTracker`.
 """
@@ -54,7 +71,7 @@ def _iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def emparejar_salida(cajas: np.ndarray, tracks: list) -> dict[int, int]:
-    """{índice de la detección: identidad del track}, húngaro con costo 1 − IoU ≤ 0,5."""
+    """{índice de la detección: identidad del track}, asignación de costo mínimo con costo 1 − IoU ≤ 0,5."""
     if not len(cajas) or not tracks:
         return {}
     costo = 1 - _iou(cajas, np.array([t.tlbr for t in tracks], dtype=float))

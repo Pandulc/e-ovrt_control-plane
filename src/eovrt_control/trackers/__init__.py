@@ -5,11 +5,13 @@ Tres, elegibles por configuracion (`input.tracker.type`):
   - `botsort` (**el de la plataforma**, `DEFAULT_TRACKER`): BoT-SORT (Aharon et al., 2022), incorporado
     de su repositorio original, sin re-identificacion ni compensacion de camara. Se eligio entre los
     asociadores del marco teorico que trabajan sobre detecciones, con una regla fijada antes de medir
-    (ADR-021; `docs/operacion/148`).
+    (ADR-021; `docs/operacion/148`). Empareja tracks con detecciones con asignaciones de costo minimo
+    por ronda (`lap.lapjv`, Jonker-Volgenant), como el original.
   - `bytetrack`: ByteTrack (Zhang et al., 2022), incorporado de supervision 0.29.1. Segundo en esa
-    comparacion; queda como contraste.
+    comparacion; queda como contraste. Asignacion de costo minimo (`scipy.optimize.linear_sum_assignment`).
   - `simple_iou`: el asociador geometrico propio de `eovrt_labs`. Es el de la primera version de la
-    lectura por sujeto (hasta el 2026-11-23) y queda SOLO como contraste: hay que pedirlo.
+    lectura por sujeto (hasta el 2026-11-23) y queda SOLO como contraste: hay que pedirlo. Su asignacion
+    es greedy: ordena los pares track-deteccion por puntaje y toma el mejor disponible.
 
 Los tres exponen
 `assign(cajas, confidences=..., frame_index=..., timestamp_ms=...) -> [identidad]`.

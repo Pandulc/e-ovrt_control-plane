@@ -70,8 +70,8 @@ input:
 
 | `type` | Que es | Parametros (valor por defecto) |
 |---|---|---|
-| `botsort` | BoT-SORT sin re-identificacion ni compensacion de camara. Es el de la plataforma. | `track_high_thresh` 0,6 · `track_low_thresh` 0,1 · `new_track_thresh` 0,7 · `match_thresh` 0,8 · `lost_ms` 1000 |
-| `bytetrack` | ByteTrack. Contraste. | `track_thresh` 0,5 · `match_thresh` 0,8 · `lost_ms` 1000 |
+| `botsort` | BoT-SORT sin re-identificacion ni compensacion de camara. Es el de la plataforma. Kalman y asignacion de costo minimo en cada ronda (`lap.lapjv`, Jonker-Volgenant), como el original. | `track_high_thresh` 0,6 · `track_low_thresh` 0,1 · `new_track_thresh` 0,7 · `match_thresh` 0,8 · `lost_ms` 1000 |
+| `bytetrack` | ByteTrack. Contraste. Asignacion de costo minimo (`scipy.optimize.linear_sum_assignment`). | `track_thresh` 0,5 · `match_thresh` 0,8 · `lost_ms` 1000 |
 | `simple_iou` | El asociador anterior, propio (IoU, centro y area con pesos fijos; asignacion greedy). Contraste. | `iou_threshold`, `max_lost_ms`, `max_lost_frames`, `center_gate_ratio`, `area_ratio_min`, `min_score` |
 
 - **Por que BoT-SORT.** Se eligio entre los asociadores que trabajan solo con detecciones (SORT, ByteTrack, OC-SORT y BoT-SORT), con una regla escrita antes de medir. Los que usan apariencia quedan afuera por diseño: el plano de control no recibe la imagen, y la identidad que maneja es temporal, no personal.
