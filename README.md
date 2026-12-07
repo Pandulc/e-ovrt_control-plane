@@ -9,7 +9,7 @@ Esta primera iteracion baja deliberadamente la complejidad operacional para conc
 - Entrada offline DBE desde `detections.jsonl` del plano de medios.
 - Patrones CR-01 y CR-02 sobre evidencia `person`, `helmet` y `vest`.
 - Persistencia append-only en JSONL, sin base de datos robusta.
-- Estado temporal simple con persistencia por `timestamp_ms` y fallback por frames. El pattern set oficial `cr01_cr02_v2` opera con `granularity: scene`: la clave de estado es `(pattern_id, source_id)` (ADR-0012); la granularidad por sujeto queda disponible por config.
+- Estado temporal simple con persistencia por `timestamp_ms` y fallback por frames. El pattern set oficial `cr01_cr02_v2` opera con `granularity: scene`: la clave de estado es `(pattern_id, source_id)` (ADR-0012); la granularidad por sujeto se activa por config (`cr01_cr02_v2_subject` con `input.track_persons: true`) y es la otra lectura de la misma regla, no un agregado: por escena con una persona, por sujeto con varias (ADR-021 del proyecto).
 - CLI local para replay y generacion de artefactos de corrida.
 
 El modulo tambien es un **servicio HTTP config-driven** (`eovrt-control serve`, FastAPI en `:8081`, ADR-0008) y consume el bus ZeroMQ del media-plane en vivo (ver "Servicio HTTP y camino live"). No incluye UI, brokers, base de datos relacional/documental, zonas, integracion con notificaciones externas ni decisiones normativas automaticas.

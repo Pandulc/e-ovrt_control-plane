@@ -178,9 +178,10 @@ class PatternDefinition(BaseModel):
     severity: str = "medium"
     subject_class: str = "person"
     required_absent_class: str
-    # G0 (ADR-002): la escena es el nucleo. `subject` es demostrativa; si un evento
-    # no trae track_id, el motor degrada a clave de escena (causa `no_track_id`)
-    # en lugar de exigirlo por validacion.
+    # `scene` por defecto (ADR-002). Desde ADR-021 del proyecto, `scene` y `subject` son
+    # dos lecturas de la misma regla, las dos de primera clase: escena con una persona,
+    # sujeto con varias. Si un evento no trae track_id, el motor degrada a clave de
+    # escena (causa `no_track_id`) en lugar de exigirlo por validacion.
     granularity: Literal["scene", "subject"] = "scene"
     region: PatternRegionConfig
     evidence: PatternEvidenceConfig = Field(default_factory=PatternEvidenceConfig)

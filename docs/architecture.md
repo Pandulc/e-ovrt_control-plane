@@ -10,7 +10,7 @@ El plano de control opera en dos caminos: **replay offline DBE** (relee `detecti
 
 El nucleo `eovrt_control` (paquete liviano, CLI `eovrt-control`) contiene:
 
-- `sources`: lectura de eventos del plano de medios desde JSONL y desde el bus ZeroMQ (`bus.py`), mas tracking opcional de personas (`tracking.py`).
+- `sources`: lectura de eventos del plano de medios desde JSONL y desde el bus ZeroMQ (`bus.py`), mas la identidad por sujeto (`tracking.py`, se activa por corrida).
 - `contracts`: modelos Pydantic para eventos de entrada, cambios de estado, alertas, progreso de patron, metricas y errores.
 - `engine`: motor de patrones y evaluadores por familia de patron.
 - `sinks`: escritura append-only en JSONL, resumen de corrida y export de `alerts.csv`.
@@ -56,7 +56,9 @@ Ambos son opt-in (sin valor configurado, el comportamiento es el historico).
 
 ## Identidad por sujeto
 
-El plano de control no realiza tracking por default. La via preferida sigue siendo que el plano de medios publique un identificador estable de sujeto o track dentro de la evidencia normalizada. Como capacidad de plataforma existe un **tracking opcional de personas** en la entrada (`sources/tracking.py`, opt-in con `input.track_persons: true`, p. ej. `configs/smoke_ebe_b.yaml`): habilita identidad por sujeto cuando la evidencia no trae ids estables. Las metricas MOT quedan fuera de alcance. Cuando los patrones exigen persistencia multi-frame pero las personas solo traen ids autogenerados (`det_NNN`), el replay lo advierte en `summary.warnings`.
+El plano de control no realiza tracking por default: la identidad por sujeto se activa por corrida, con `input.track_persons: true` (`sources/tracking.py`; p. ej. `configs/smoke_ebe_b.yaml`). Ningun productor del plano de medios emite `track_id`, asi que la identidad la asigna este decorador en la entrada.
+
+✎ 2026-12-07. Que venga apagada es para que ninguna corrida la use sin declararlo, no porque sea accesoria. Con ella corre la **lectura por sujeto**, una de las dos lecturas de la misma regla (ADR-021 del proyecto): por escena cuando hay una persona, por sujeto cuando hay varias. De la lectura por sujeto salen la cifra del rodaje y la de obra real que informa la evaluacion. Las metricas MOT quedan fuera de alcance: la identidad se mide por su efecto sobre las alertas, por la fragmentacion y por cuantas detecciones de persona quedan sin juzgar. Cuando los patrones exigen persistencia multi-frame pero las personas solo traen ids autogenerados (`det_NNN`), el replay lo advierte en `summary.warnings`.
 
 ✎ 2026-11-23. `TrackingSource` es un decorador de la fuente de eventos: mantiene un asociador por `source_id` y le agrega `track_id` a las detecciones de persona antes de que lleguen al motor. No toca las cajas ni las confianzas, asi que la lectura por sujeto corre sobre las mismas detecciones que la lectura por escena. El asociador se elige con `input.tracker`:
 
