@@ -124,6 +124,13 @@ class DirectEvidenceClassConfig(BaseModel):
 class PatternEvidenceConfig(BaseModel):
     min_subject_confidence: float = 0.35
     min_absent_class_confidence: float = 0.25
+    # Piso de proteccion contra cajas de sujeto sin sentido fisico (degeneradas o de
+    # ~20x20 px, donde la region de la regla no deja nada que mirar). Se fijo al
+    # construir el plano de control y NO se calibro ni se midio. Se mide en pixeles
+    # del cuadro original, asi que su sentido fisico depende de la resolucion. En la
+    # campana final no descarto ninguna persona (la menor con confianza >= 0,35 midio
+    # 729 px2). No es un criterio de juzgabilidad: subirlo se probo en obra real y no
+    # separa al infractor del ruido. Repo docs: operacion/datos/area-minima-persona-2026-12/.
     min_subject_area_px: float = 400.0
     # Estrategia de evidencia del patron (spec 41 §6.2, ADR-001/doc 12 §4):
     #   eind    — ausencia espacial (spatial_absence). Default: los pattern sets
