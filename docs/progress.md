@@ -1,5 +1,22 @@
 # Progreso
 
+## 2026-12-19 — el codigo de terceros de los asociadores, recortado a lo que se ejecuta
+
+- **`trackers/_vendor/botsort`**: se quito todo lo que la plataforma no ejecuta nunca. Son las
+  capacidades apagadas (re-identificacion, compensacion del movimiento de la camara, la variante
+  MOT20), las definiciones que nadie llama (entre ellas la compuerta de Mahalanobis del filtro de
+  Kalman) y las ramas que la plataforma no puede tomar. `_gmc_none.py` ya no existe. Lo hace el paso L
+  (`docs/operacion/datos/148-tracker-propio-vs-bytetrack/scripts/l_incorporar_botsort.py`), desde el
+  repositorio original.
+- **`trackers/_vendor/bytetrack`**: el mismo recorte, a mano (`reset`, `predict`, conversiones sin
+  uso y dos ramas muertas).
+- **Adaptadores**: `assign` ya no recibe `appearance_features`, que nadie pasaba. BoT-SORT recibe
+  solo sus cinco parametros.
+- **Sin cambio de comportamiento:** identidades identicas, cuadro por cuadro, antes y despues, sobre
+  los 311 archivos de detecciones que citan las corridas de la evidencia (unos 250.000 cuadros), con los dos asociadores. BoT-SORT sigue
+  igual al original en las 149 secuencias del paso M. Los tests nuevos fijan que la copia no trae lo
+  recortado y que el gating es el tope de costo de cada ronda.
+
 ## 2026-11-23 — el asociador de la lectura por sujeto pasa a BoT-SORT
 
 - **`trackers/`** (paquete nuevo): `botsort` (por defecto), `bytetrack` y `simple_iou` detras de

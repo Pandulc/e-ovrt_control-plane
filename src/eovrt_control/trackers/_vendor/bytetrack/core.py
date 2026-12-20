@@ -1,8 +1,10 @@
 # Derivado de supervision 0.29.1 (MIT): supervision/tracker/byte_tracker/core.py
 # sha256 del original: e1f4c273682fc3d2d10210e2f6564e8b1cfe1eb1ca7b6ca54c42d12affff79d9
-# `__init__`, `reset`, `update_with_tensors`, `joint_tracks`, `sub_tracks` y `remove_duplicate_tracks`
-# son TEXTUALES. Se quita `update_with_detections` (depende de `sv.Detections`) y se agrega `update`,
-# que hace el mismo emparejamiento detecciones<->tracks con arreglos de numpy. Ver PROCEDENCIA.md.
+# `__init__`, `update_with_tensors`, `joint_tracks`, `sub_tracks` y `remove_duplicate_tracks` son
+# TEXTUALES, salvo el recorte. Se quita `update_with_detections` (depende de `sv.Detections`) y se agrega
+# `update`, que hace el mismo emparejamiento detecciones<->tracks con arreglos de numpy.
+# Recorte (2026-12-19): `reset` (nadie lo llama) y, en la segunda ronda, la re-activacion (ahi entran
+# solo tracks activos). Ver PROCEDENCIA.md.
 from __future__ import annotations
 
 import numpy as np
@@ -63,22 +65,6 @@ class ByteTrack:
             for i_detection, i_track in matches:
                 tracker_id[i_detection] = int(tracks[i_track].external_track_id)
         return tracker_id
-
-    def reset(self) -> None:
-        """
-        Resets the internal state of the ByteTrack tracker.
-
-        This method clears the tracking data, including tracked, lost,
-        and removed tracks, as well as resetting the frame counter. It's
-        particularly useful when processing multiple videos sequentially,
-        ensuring the tracker starts with a clean state for each new video.
-        """
-        self.frame_id = 0
-        self.internal_id_counter.reset()
-        self.external_id_counter.reset()
-        self.tracked_tracks = []
-        self.lost_tracks = []
-        self.removed_tracks = []
 
     def update_with_tensors(self, tensors: npt.NDArray[np.float32]) -> list[STrack]:
         """
@@ -185,12 +171,8 @@ class ByteTrack:
         for itracked, idet in matches:
             track = r_tracked_stracks[itracked]
             det = detections_second[idet]
-            if track.state == TrackState.Tracked:
-                track.update(det, self.frame_id)
-                activated_starcks.append(track)
-            else:
-                track.re_activate(det, self.frame_id)
-                refind_stracks.append(track)
+            track.update(det, self.frame_id)
+            activated_starcks.append(track)
 
         for it in u_track:
             track = r_tracked_stracks[it]

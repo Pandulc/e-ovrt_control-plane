@@ -1,15 +1,12 @@
 # Copia de NirAharon/BoT-SORT (MIT): tracker/basetrack.py
 # sha256 del original: a0f717a5059ebfa626a63cea5b040a649acd7720072f503cabfa24d749f082f6
-# Cambios: ninguno. Ver PROCEDENCIA.md.
-import numpy as np
-from collections import OrderedDict
-
-
+# Cambios: ninguno.
+# Recorte: 4 bloques; `BaseTrack.activate`, `BaseTrack.predict`, `BaseTrack.update`, `BaseTrack.mark_long_lost`.
+# Ver PROCEDENCIA.md.
 class TrackState(object):
     New = 0
     Tracked = 1
     Lost = 2
-    LongLost = 3
     Removed = 4
 
 
@@ -20,16 +17,9 @@ class BaseTrack(object):
     is_activated = False
     state = TrackState.New
 
-    history = OrderedDict()
-    features = []
-    curr_feature = None
     score = 0
     start_frame = 0
     frame_id = 0
-    time_since_update = 0
-
-    # multi-camera
-    location = (np.inf, np.inf)
 
     @property
     def end_frame(self):
@@ -40,20 +30,8 @@ class BaseTrack(object):
         BaseTrack._count += 1
         return BaseTrack._count
 
-    def activate(self, *args):
-        raise NotImplementedError
-
-    def predict(self):
-        raise NotImplementedError
-
-    def update(self, *args, **kwargs):
-        raise NotImplementedError
-
     def mark_lost(self):
         self.state = TrackState.Lost
-
-    def mark_long_lost(self):
-        self.state = TrackState.LongLost
 
     def mark_removed(self):
         self.state = TrackState.Removed

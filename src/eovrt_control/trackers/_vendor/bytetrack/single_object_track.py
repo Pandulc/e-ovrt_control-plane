@@ -1,6 +1,7 @@
 # Copia de supervision 0.29.1 (MIT): supervision/tracker/byte_tracker/single_object_track.py
 # sha256 del original: 5233809af9231cba77e26081cd4d036a6f2b337f001f10a5885b3aed573b675b
-# Unico cambio: las importaciones (absolutas de supervision -> relativas). Ver PROCEDENCIA.md.
+# Cambios: las importaciones (absolutas de supervision -> relativas).
+# Recorte (2026-12-19): `predict`, `to_xyah`, `tlwh_to_tlbr` y `__repr__` (nadie los llama). Ver PROCEDENCIA.md.
 from __future__ import annotations
 
 from enum import Enum
@@ -50,17 +51,6 @@ class STrack:
         self.external_id_counter = external_id_counter
         self.internal_track_id = self.internal_id_counter.NO_ID
         self.external_track_id = self.external_id_counter.NO_ID
-
-    def predict(self) -> None:
-        assert self.mean is not None
-        assert self.covariance is not None
-        assert self.kalman_filter is not None
-        mean_state = self.mean.copy()
-        if self.state != TrackState.Tracked:
-            mean_state[7] = 0
-        self.mean, self.covariance = self.kalman_filter.predict(
-            mean_state, self.covariance
-        )
 
     @staticmethod
     def multi_predict(stracks: list[STrack], shared_kalman: KalmanFilter) -> None:
@@ -170,20 +160,8 @@ class STrack:
         ret[2] /= ret[3]
         return ret
 
-    def to_xyah(self) -> npt.NDArray[np.float32]:
-        return self.tlwh_to_xyah(self.tlwh)
-
     @staticmethod
     def tlbr_to_tlwh(tlbr: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
         ret = np.asarray(tlbr).copy()
         ret[2:] -= ret[:2]
         return ret
-
-    @staticmethod
-    def tlwh_to_tlbr(tlwh: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
-        ret = np.asarray(tlwh).copy()
-        ret[2:] += ret[:2]
-        return ret
-
-    def __repr__(self) -> str:
-        return f"OT_{self.internal_track_id}_({self.start_frame}-{self.frame_id})"

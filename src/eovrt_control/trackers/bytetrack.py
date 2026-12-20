@@ -1,7 +1,7 @@
 """ByteTrack (Zhang et al., 2022) como asignador de identidad del plano de control.
 
-El algoritmo es el de `_vendor/bytetrack` (supervision 0.29.1, sin cambios); este modulo solo lo
-adapta a la interfaz que consume `TrackingSource` (`assign(cajas, confidences=..., frame_index=...,
+El algoritmo es el de `_vendor/bytetrack` (supervision 0.29.1, recortado a lo que se ejecuta; ver su
+`PROCEDENCIA.md`); este modulo solo lo adapta a la interfaz que consume `TrackingSource` (`assign(cajas, confidences=..., frame_index=...,
 timestamp_ms=...) -> identidades`), la misma de `SimpleIoUTracker`.
 
 Tres decisiones de integracion, todas fuera del algoritmo:
@@ -82,7 +82,6 @@ class ByteTrackTracker:
         person_boxes: list[list[float]],
         *,
         confidences: list[float] | None = None,
-        appearance_features: list[Any] | None = None,  # noqa: ARG002 — ByteTrack no usa apariencia
         frame_index: int | None = None,
         timestamp_ms: float | None = None,
     ) -> list[str]:

@@ -1,21 +1,19 @@
 # Copia de NirAharon/BoT-SORT (MIT): tracker/bot_sort.py
 # sha256 del original: ba6dd32ad4b96ee49d6f70654159269bd45ce15fd0fe5007f3a1b81bc257edf0
-# Cambios: 'import cv2\nimport matplotlib.pyplot as p' ×1; 'from tracker import matching' ×1; 'from tracker.gmc import GMC' ×1; 'from tracker.basetrack import BaseTrack,' ×1; 'from tracker.kalman_filter import Kalman' ×1; 'from fast_reid.fast_reid_interfece impor' ×1; 'np.float)' ×1. Ver PROCEDENCIA.md.
+# Cambios: 'import cv2\nimport matplotlib.pyplot as p' ×1; 'from tracker import matching' ×1; 'from tracker.basetrack import BaseTrack,' ×1; 'from tracker.kalman_filter import Kalman' ×1; 'np.float)' ×1.
+# Recorte: 26 bloques; `STrack.update_features`, `STrack.predict`, `STrack.multi_gmc`, `STrack.xywh`, `STrack.tlwh_to_xyah`, `STrack.to_xywh`, `STrack.tlwh_to_tlbr`, `STrack.__repr__`.
+# Ver PROCEDENCIA.md.
 import numpy as np
-from collections import deque
 
 from . import matching
-from ._gmc_none import GMC
 from .basetrack import BaseTrack, TrackState
 from .kalman_filter import KalmanFilter
-
-from ._gmc_none import FastReIDInterface  # sin re-identificación: pedirla es un error
 
 
 class STrack(BaseTrack):
     shared_kalman = KalmanFilter()
 
-    def __init__(self, tlwh, score, feat=None, feat_history=50):
+    def __init__(self, tlwh, score):
 
         # wait activate
         self._tlwh = np.asarray(tlwh, dtype=np.float64)
@@ -25,31 +23,6 @@ class STrack(BaseTrack):
 
         self.score = score
         self.tracklet_len = 0
-
-        self.smooth_feat = None
-        self.curr_feat = None
-        if feat is not None:
-            self.update_features(feat)
-        self.features = deque([], maxlen=feat_history)
-        self.alpha = 0.9
-
-    def update_features(self, feat):
-        feat /= np.linalg.norm(feat)
-        self.curr_feat = feat
-        if self.smooth_feat is None:
-            self.smooth_feat = feat
-        else:
-            self.smooth_feat = self.alpha * self.smooth_feat + (1 - self.alpha) * feat
-        self.features.append(feat)
-        self.smooth_feat /= np.linalg.norm(self.smooth_feat)
-
-    def predict(self):
-        mean_state = self.mean.copy()
-        if self.state != TrackState.Tracked:
-            mean_state[6] = 0
-            mean_state[7] = 0
-
-        self.mean, self.covariance = self.kalman_filter.predict(mean_state, self.covariance)
 
     @staticmethod
     def multi_predict(stracks):
@@ -62,24 +35,6 @@ class STrack(BaseTrack):
                     multi_mean[i][7] = 0
             multi_mean, multi_covariance = STrack.shared_kalman.multi_predict(multi_mean, multi_covariance)
             for i, (mean, cov) in enumerate(zip(multi_mean, multi_covariance)):
-                stracks[i].mean = mean
-                stracks[i].covariance = cov
-
-    @staticmethod
-    def multi_gmc(stracks, H=np.eye(2, 3)):
-        if len(stracks) > 0:
-            multi_mean = np.asarray([st.mean.copy() for st in stracks])
-            multi_covariance = np.asarray([st.covariance for st in stracks])
-
-            R = H[:2, :2]
-            R8x8 = np.kron(np.eye(4, dtype=float), R)
-            t = H[:2, 2]
-
-            for i, (mean, cov) in enumerate(zip(multi_mean, multi_covariance)):
-                mean = R8x8.dot(mean)
-                mean[:2] += t
-                cov = R8x8.dot(cov).dot(R8x8.transpose())
-
                 stracks[i].mean = mean
                 stracks[i].covariance = cov
 
@@ -97,17 +52,13 @@ class STrack(BaseTrack):
         self.frame_id = frame_id
         self.start_frame = frame_id
 
-    def re_activate(self, new_track, frame_id, new_id=False):
+    def re_activate(self, new_track, frame_id):
 
         self.mean, self.covariance = self.kalman_filter.update(self.mean, self.covariance, self.tlwh_to_xywh(new_track.tlwh))
-        if new_track.curr_feat is not None:
-            self.update_features(new_track.curr_feat)
         self.tracklet_len = 0
         self.state = TrackState.Tracked
         self.is_activated = True
         self.frame_id = frame_id
-        if new_id:
-            self.track_id = self.next_id()
         self.score = new_track.score
 
     def update(self, new_track, frame_id):
@@ -115,7 +66,6 @@ class STrack(BaseTrack):
         Update a matched track
         :type new_track: STrack
         :type frame_id: int
-        :type update_feature: bool
         :return:
         """
         self.frame_id = frame_id
@@ -124,9 +74,6 @@ class STrack(BaseTrack):
         new_tlwh = new_track.tlwh
 
         self.mean, self.covariance = self.kalman_filter.update(self.mean, self.covariance, self.tlwh_to_xywh(new_tlwh))
-
-        if new_track.curr_feat is not None:
-            self.update_features(new_track.curr_feat)
 
         self.state = TrackState.Tracked
         self.is_activated = True
@@ -153,25 +100,6 @@ class STrack(BaseTrack):
         ret[2:] += ret[:2]
         return ret
 
-    @property
-    def xywh(self):
-        """Convert bounding box to format `(min x, min y, max x, max y)`, i.e.,
-        `(top left, bottom right)`.
-        """
-        ret = self.tlwh.copy()
-        ret[:2] += ret[2:] / 2.0
-        return ret
-
-    @staticmethod
-    def tlwh_to_xyah(tlwh):
-        """Convert bounding box to format `(center x, center y, aspect ratio,
-        height)`, where the aspect ratio is `width / height`.
-        """
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
-        ret[2] /= ret[3]
-        return ret
-
     @staticmethod
     def tlwh_to_xywh(tlwh):
         """Convert bounding box to format `(center x, center y, width,
@@ -181,23 +109,11 @@ class STrack(BaseTrack):
         ret[:2] += ret[2:] / 2
         return ret
 
-    def to_xywh(self):
-        return self.tlwh_to_xywh(self.tlwh)
-
     @staticmethod
     def tlbr_to_tlwh(tlbr):
         ret = np.asarray(tlbr).copy()
         ret[2:] -= ret[:2]
         return ret
-
-    @staticmethod
-    def tlwh_to_tlbr(tlwh):
-        ret = np.asarray(tlwh).copy()
-        ret[2:] += ret[:2]
-        return ret
-
-    def __repr__(self):
-        return 'OT_{}_({}-{})'.format(self.track_id, self.start_frame, self.end_frame)
 
 
 class BoTSORT(object):
@@ -219,16 +135,7 @@ class BoTSORT(object):
         self.max_time_lost = self.buffer_size
         self.kalman_filter = KalmanFilter()
 
-        # ReID module
-        self.proximity_thresh = args.proximity_thresh
-        self.appearance_thresh = args.appearance_thresh
-
-        if args.with_reid:
-            self.encoder = FastReIDInterface(args.fast_reid_config, args.fast_reid_weights, args.device)
-
-        self.gmc = GMC(method=args.cmc_method, verbose=[args.name, args.ablation])
-
-    def update(self, output_results, img):
+    def update(self, output_results):
         self.frame_id += 1
         activated_starcks = []
         refind_stracks = []
@@ -236,47 +143,29 @@ class BoTSORT(object):
         removed_stracks = []
 
         if len(output_results):
-            if output_results.shape[1] == 5:
-                scores = output_results[:, 4]
-                bboxes = output_results[:, :4]
-                classes = output_results[:, -1]
-            else:
-                scores = output_results[:, 4] * output_results[:, 5]
-                bboxes = output_results[:, :4]  # x1y1x2y2
-                classes = output_results[:, -1]
+            scores = output_results[:, 4]
+            bboxes = output_results[:, :4]
 
             # Remove bad detections
             lowest_inds = scores > self.track_low_thresh
             bboxes = bboxes[lowest_inds]
             scores = scores[lowest_inds]
-            classes = classes[lowest_inds]
 
             # Find high threshold detections
             remain_inds = scores > self.args.track_high_thresh
             dets = bboxes[remain_inds]
             scores_keep = scores[remain_inds]
-            classes_keep = classes[remain_inds]
 
         else:
             bboxes = []
             scores = []
-            classes = []
             dets = []
             scores_keep = []
-            classes_keep = []
-
-        '''Extract embeddings '''
-        if self.args.with_reid:
-            features_keep = self.encoder.inference(img, dets)
 
         if len(dets) > 0:
             '''Detections'''
-            if self.args.with_reid:
-                detections = [STrack(STrack.tlbr_to_tlwh(tlbr), s, f) for
-                              (tlbr, s, f) in zip(dets, scores_keep, features_keep)]
-            else:
-                detections = [STrack(STrack.tlbr_to_tlwh(tlbr), s) for
-                              (tlbr, s) in zip(dets, scores_keep)]
+            detections = [STrack(STrack.tlbr_to_tlwh(tlbr), s) for
+                          (tlbr, s) in zip(dets, scores_keep)]
         else:
             detections = []
 
@@ -295,35 +184,9 @@ class BoTSORT(object):
         # Predict the current location with KF
         STrack.multi_predict(strack_pool)
 
-        # Fix camera motion
-        warp = self.gmc.apply(img, dets)
-        STrack.multi_gmc(strack_pool, warp)
-        STrack.multi_gmc(unconfirmed, warp)
-
         # Associate with high score detection boxes
         ious_dists = matching.iou_distance(strack_pool, detections)
-        ious_dists_mask = (ious_dists > self.proximity_thresh)
-
-        if not self.args.mot20:
-            ious_dists = matching.fuse_score(ious_dists, detections)
-
-        if self.args.with_reid:
-            emb_dists = matching.embedding_distance(strack_pool, detections) / 2.0
-            raw_emb_dists = emb_dists.copy()
-            emb_dists[emb_dists > self.appearance_thresh] = 1.0
-            emb_dists[ious_dists_mask] = 1.0
-            dists = np.minimum(ious_dists, emb_dists)
-
-            # Popular ReID method (JDE / FairMOT)
-            # raw_emb_dists = matching.embedding_distance(strack_pool, detections)
-            # dists = matching.fuse_motion(self.kalman_filter, raw_emb_dists, strack_pool, detections)
-            # emb_dists = dists
-
-            # IoU making ReID
-            # dists = matching.embedding_distance(strack_pool, detections)
-            # dists[ious_dists_mask] = 1.0
-        else:
-            dists = ious_dists
+        dists = matching.fuse_score(ious_dists, detections)
 
         matches, u_track, u_detection = matching.linear_assignment(dists, thresh=self.args.match_thresh)
 
@@ -334,7 +197,7 @@ class BoTSORT(object):
                 track.update(detections[idet], self.frame_id)
                 activated_starcks.append(track)
             else:
-                track.re_activate(det, self.frame_id, new_id=False)
+                track.re_activate(det, self.frame_id)
                 refind_stracks.append(track)
 
         ''' Step 3: Second association, with low score detection boxes'''
@@ -344,11 +207,9 @@ class BoTSORT(object):
             inds_second = np.logical_and(inds_low, inds_high)
             dets_second = bboxes[inds_second]
             scores_second = scores[inds_second]
-            classes_second = classes[inds_second]
         else:
             dets_second = []
             scores_second = []
-            classes_second = []
 
         # association the untrack to the low score detections
         if len(dets_second) > 0:
@@ -364,12 +225,8 @@ class BoTSORT(object):
         for itracked, idet in matches:
             track = r_tracked_stracks[itracked]
             det = detections_second[idet]
-            if track.state == TrackState.Tracked:
-                track.update(det, self.frame_id)
-                activated_starcks.append(track)
-            else:
-                track.re_activate(det, self.frame_id, new_id=False)
-                refind_stracks.append(track)
+            track.update(det, self.frame_id)
+            activated_starcks.append(track)
 
         for it in u_track:
             track = r_tracked_stracks[it]
@@ -380,18 +237,7 @@ class BoTSORT(object):
         '''Deal with unconfirmed tracks, usually tracks with only one beginning frame'''
         detections = [detections[i] for i in u_detection]
         ious_dists = matching.iou_distance(unconfirmed, detections)
-        ious_dists_mask = (ious_dists > self.proximity_thresh)
-        if not self.args.mot20:
-            ious_dists = matching.fuse_score(ious_dists, detections)
-
-        if self.args.with_reid:
-            emb_dists = matching.embedding_distance(unconfirmed, detections) / 2.0
-            raw_emb_dists = emb_dists.copy()
-            emb_dists[emb_dists > self.appearance_thresh] = 1.0
-            emb_dists[ious_dists_mask] = 1.0
-            dists = np.minimum(ious_dists, emb_dists)
-        else:
-            dists = ious_dists
+        dists = matching.fuse_score(ious_dists, detections)
 
         matches, u_unconfirmed, u_detection = matching.linear_assignment(dists, thresh=0.7)
         for itracked, idet in matches:

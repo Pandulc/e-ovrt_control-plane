@@ -3,7 +3,7 @@
 Es el asociador que ganó la comparación de cinco trackers del 2026-11-23, con una regla fijada antes de
 medir (`docs/operacion/datos/148-tracker-propio-vs-bytetrack/PROTOCOLO-comparacion-trackers.md`).
 Se incorpora del repositorio original (NirAharon/BoT-SORT, MIT), sin re-identificación ni compensación
-de cámara.
+de cámara, recortado a lo que se ejecuta (paso L de `docs/operacion/datos/148-…`).
 
 Invariantes que estos tests fijan:
   - **El algoritmo incorporado ES el original**: sobre una secuencia fija da las mismas identidades que
@@ -12,8 +12,12 @@ Invariantes que estos tests fijan:
   - **Valores por defecto = los del repositorio**: 0,6 / 0,1 / 0,7 / 0,8 / 30 cuadros a 30 fps.
   - **Cada tracker numera por su cuenta**: el original reinicia un contador de clase compartido al
     construirse; con dos cámaras eso repetiría identidades.
-  - **Sin re-identificación ni compensación de cámara**: pedirlas es un error explícito.
+  - **La copia no trae lo que la plataforma no ejecuta**: ni re-identificación, ni compensación de
+    cámara, ni la compuerta de Mahalanobis.
+  - **El gating es el tope de costo de cada ronda**: una detección que no toca la caja predicha no
+    hereda la identidad.
 """
+import inspect
 import json
 from pathlib import Path
 
@@ -26,8 +30,9 @@ pytest.importorskip("lap")
 from eovrt_control.config import InputSection, TrackerSection  # noqa: E402
 from eovrt_control.sources.tracking import maybe_track  # noqa: E402
 from eovrt_control.trackers import build_tracker  # noqa: E402
+from eovrt_control.trackers._vendor import botsort as botsort_copiado  # noqa: E402
+from eovrt_control.trackers._vendor.botsort import BoTSORT  # noqa: E402
 from eovrt_control.trackers._vendor.botsort._bbox import bbox_overlaps  # noqa: E402
-from eovrt_control.trackers._vendor.botsort._gmc_none import GMC, FastReIDInterface  # noqa: E402
 from eovrt_control.trackers._vendor.botsort.basetrack import BaseTrack  # noqa: E402
 from eovrt_control.trackers.botsort import BoTSORTTracker  # noqa: E402
 from eovrt_control.trackers.bytetrack import is_untracked  # noqa: E402
@@ -84,7 +89,8 @@ def test_los_valores_por_defecto_son_los_del_repositorio_original():
     assert (t.track_high_thresh, t.track_low_thresh, t.new_track_thresh, t.match_thresh, t.lost_ms) == (
         0.6, 0.1, 0.7, 0.8, 1000.0)
     assert t.memory_frames == 30
-    assert t._bt.args.with_reid is False and t._bt.gmc.method == "none"
+    assert sorted(vars(t._bt.args)) == [
+        "match_thresh", "new_track_thresh", "track_buffer", "track_high_thresh", "track_low_thresh"]
 
 
 @pytest.mark.parametrize(("dt_ms", "cuadros"), [(1000.0 / 30, 30), (7000.0 / 30, 4), (500.0, 2), (26000.0 / 30, 1)])
@@ -131,11 +137,27 @@ def test_no_altera_el_contador_de_clase_de_otros_usuarios():
     assert BaseTrack._count == 77
 
 
-def test_sin_reidentificacion_ni_compensacion_de_camara():
-    with pytest.raises(ValueError, match="solo admite 'none'"):
-        GMC(method="sparseOptFlow")
-    with pytest.raises(RuntimeError, match="re-identificación"):
-        FastReIDInterface("cfg", "pesos", "cuda")
+def test_la_copia_no_trae_lo_que_la_plataforma_no_ejecuta():
+    """Sin re-identificación, compensación de cámara, MOT20 ni compuerta de Mahalanobis (el encabezado de
+    cada archivo las nombra como recortadas; el código no las tiene)."""
+    codigo = "\n".join(
+        linea
+        for archivo in sorted(Path(botsort_copiado.__file__).parent.glob("*.py"))
+        for linea in archivo.read_text().splitlines()
+        if not linea.startswith("#")
+    )
+    for ausente in ("reid", "ReID", "gmc", "GMC", "appearance", "proximity", "embedding", "gating",
+                    "chi2inv95", "mot20"):
+        assert ausente not in codigo, ausente
+    assert list(inspect.signature(BoTSORT.update).parameters) == ["self", "output_results"], "sin imagen"
+
+
+def test_el_gating_es_el_tope_de_costo_de_cada_ronda():
+    """Una detección que no toca la caja predicha (IoU 0) cuesta 1 y no pasa ningún tope: el track queda
+    sin pareja y la detección abre otra identidad, en vez de heredar la de una persona que estaba lejos."""
+    ids = _seguir(BoTSORTTracker(), [[(CAJA, 0.9)]] * 3 + [[(OTRA, 0.9)]] + [[(CAJA, 0.9)]])
+    assert ids[2] == ["subject_001"] and ids[3] == ["subject_002"]
+    assert ids[4] == ["subject_001"], "dentro de la memoria, la de antes se recupera en su lugar"
 
 
 # ---------------------------------------------------------------------------

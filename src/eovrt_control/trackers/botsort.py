@@ -1,12 +1,14 @@
 """BoT-SORT (Aharon et al., 2022) como asignador de identidad, sin re-identificación ni compensación de cámara.
 
-El algoritmo es el de `_vendor/botsort` (NirAharon/BoT-SORT); este módulo solo lo adapta a la interfaz
-de `TrackingSource`, la misma de `SimpleIoUTracker` y de `ByteTrackTracker`. Es el asociador que ganó la
-comparación del 2026-11-23 (`docs/operacion/datos/148-tracker-propio-vs-bytetrack/`).
+El algoritmo es el de `_vendor/botsort` (NirAharon/BoT-SORT, recortado a lo que se ejecuta; ver su
+`PROCEDENCIA.md`); este módulo solo lo adapta a la interfaz de `TrackingSource`, la misma de
+`SimpleIoUTracker` y de `ByteTrackTracker`. Es el asociador que ganó la comparación del 2026-11-23
+(`docs/operacion/datos/148-tracker-propio-vs-bytetrack/`).
 
-**Cómo empareja (es del original, no se toca).** Cada cuadro, después de predecir los tracks con el filtro
-de Kalman, resuelve hasta tres asignaciones de **costo mínimo** con `lap.lapjv` (Jonker-Volgenant, un
-resolvedor exacto del problema de asignación; `_vendor/botsort/matching.py`):
+**Cómo empareja (es la lógica del original; la copia recortada da las mismas identidades).** Cada
+cuadro, después de predecir los tracks con el filtro de Kalman, resuelve hasta tres asignaciones de
+**costo mínimo** con `lap.lapjv` (Jonker-Volgenant, un resolvedor exacto del problema de asignación;
+`_vendor/botsort/matching.py`):
 
   1. detecciones de confianza > 0,6 contra los tracks activos y perdidos; costo `1 − IoU·confianza`,
      se aceptan los pares con costo ≤ 0,8 (`match_thresh`);
@@ -20,13 +22,23 @@ Las detecciones de confianza alta que siguen libres abren un track solo si llega
 asignación greedy:** greedy era el asociador de la primera versión (`SimpleIoUTracker`), que queda como
 contraste.
 
+**El gating es el tope de costo de cada ronda** (0,8 · 0,5 · 0,7). `lap.lapjv` lo aplica dentro del
+resolvedor (`cost_limit`): un par que lo supera no se asigna, y el track queda sin pareja en vez de
+aceptar una detección incompatible. El único criterio es la **superposición** con la caja que predice
+el filtro de Kalman, mezclada con la confianza en las rondas 1 y 3: una caja que no toca la predicción
+(IoU 0) cuesta 1 y no pasa ningún tope. En la práctica, según la confianza, la ronda 1 pide un IoU de al
+menos 0,20 a 0,33, la 2 de al menos 0,5 y la 3 de al menos 0,30 a 0,50. No hay compuerta por distancia, por
+tamaño ni por incertidumbre (Mahalanobis), ni la de apariencia de BoT-SORT, que solo actúa con
+re-identificación. Ese código no está en la copia.
+
 Decisiones de integración, todas fuera del algoritmo:
 
   - **Valores por defecto = los del repositorio original** (`tools/track.py`): confianza alta 0,6, baja
     0,1, un track nuevo exige 0,7, emparejamiento 0,8 y memoria de 30 cuadros a 30 fps.
   - **Sin re-identificación ni compensación de cámara:** las dos necesitan imágenes, y el plano de
     control solo recibe detecciones. La re-identificación, además, es un vector de apariencia por
-    persona: el diseño dice identidad temporal y nada más.
+    persona: el diseño dice identidad temporal y nada más. Su código se quitó de la copia, junto con
+    todo lo que la plataforma no ejecuta (paso L de `docs/operacion/datos/148-…`).
   - **La memoria se expresa en milisegundos** (`lost_ms`) y se lleva a cuadros con la cadencia medida
     del flujo, igual que en `ByteTrackTracker`. Con cadencia constante da el valor del original.
   - **Contador de identidades por instancia.** El original numera con un contador de clase compartido
@@ -98,8 +110,6 @@ class BoTSORTTracker:
             track_high_thresh=self.track_high_thresh, track_low_thresh=self.track_low_thresh,
             new_track_thresh=self.new_track_thresh, match_thresh=self.match_thresh,
             track_buffer=self._cuadros_de_memoria(1000.0 / _FPS_REFERENCIA),
-            proximity_thresh=0.5, appearance_thresh=0.25, with_reid=False, cmc_method="none",
-            name="e-ovrt", ablation=False, mot20=False,
         )
         guardado = BaseTrack._count
         self._bt = BoTSORT(args, frame_rate=_FPS_REFERENCIA)  # reinicia el contador de clase...
@@ -126,7 +136,6 @@ class BoTSORTTracker:
         person_boxes: list[list[float]],
         *,
         confidences: list[float] | None = None,
-        appearance_features: list[Any] | None = None,  # noqa: ARG002 — sin re-identificación
         frame_index: int | None = None,
         timestamp_ms: float | None = None,
     ) -> list[str]:
@@ -138,7 +147,7 @@ class BoTSORTTracker:
         ajeno = BaseTrack._count
         BaseTrack._count = self._count
         try:
-            tracks = self._bt.update(dets.copy(), None)
+            tracks = self._bt.update(dets.copy())
         finally:
             self._count = BaseTrack._count
             BaseTrack._count = ajeno

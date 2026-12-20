@@ -1,6 +1,8 @@
 # Copia de supervision 0.29.1 (MIT): supervision/tracker/byte_tracker/matching.py
 # sha256 del original: ceea957db4a0a8f681cd79e687899d86d2022df06c4276810820300899f6006b
-# Unico cambio: las importaciones (absolutas de supervision -> relativas). Ver PROCEDENCIA.md.
+# Cambios: las importaciones (absolutas de supervision -> relativas).
+# Recorte (2026-12-19): en `iou_distance`, la rama de arreglos de cajas (se le pasan siempre tracks).
+# Ver PROCEDENCIA.md.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -44,18 +46,9 @@ def linear_assignment(
     return indices_to_matches(cost_matrix, indices, thresh)
 
 
-def iou_distance(
-    atracks: list[STrack] | list[npt.NDArray[np.float32]],
-    btracks: list[STrack] | list[npt.NDArray[np.float32]],
-) -> npt.NDArray[np.float32]:
-    if (len(atracks) > 0 and isinstance(atracks[0], np.ndarray)) or (
-        len(btracks) > 0 and isinstance(btracks[0], np.ndarray)
-    ):
-        atlbrs = atracks
-        btlbrs = btracks
-    else:
-        atlbrs = [track.tlbr for track in atracks]
-        btlbrs = [track.tlbr for track in btracks]
+def iou_distance(atracks: list[STrack], btracks: list[STrack]) -> npt.NDArray[np.float32]:
+    atlbrs = [track.tlbr for track in atracks]
+    btlbrs = [track.tlbr for track in btracks]
 
     _ious = np.zeros((len(atlbrs), len(btlbrs)), dtype=np.float32)
     if _ious.size != 0:

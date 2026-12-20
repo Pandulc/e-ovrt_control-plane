@@ -1,6 +1,7 @@
 # Copia de supervision 0.29.1 (MIT): supervision/tracker/byte_tracker/kalman_filter.py
 # sha256 del original: a55bf42709a4db4717ee5c724cdf0ede104994b9ca459574eee5c119b8f3039e
-# Unico cambio: las importaciones (absolutas de supervision -> relativas). Ver PROCEDENCIA.md.
+# Cambios: las importaciones (absolutas de supervision -> relativas).
+# Recorte (2026-12-19): `predict` (se usa `multi_predict`). Ver PROCEDENCIA.md.
 from __future__ import annotations
 
 import numpy as np
@@ -59,41 +60,6 @@ class KalmanFilter:
             10 * self._std_weight_velocity * measurement[3],
         ]
         covariance = np.diag(np.square(std))
-        return mean, covariance
-
-    def predict(
-        self, mean: npt.NDArray[np.float32], covariance: npt.NDArray[np.float32]
-    ) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
-        """
-        Run Kalman filter prediction step.
-
-        Args:
-            mean: The object state mean at the previous time step.
-            covariance: The object state covariance at the previous time step.
-
-        Returns:
-            The mean vector and covariance matrix of the predicted state.
-        """
-        std_pos = [
-            self._std_weight_position * mean[3],
-            self._std_weight_position * mean[3],
-            1e-2,
-            self._std_weight_position * mean[3],
-        ]
-        std_vel = [
-            self._std_weight_velocity * mean[3],
-            self._std_weight_velocity * mean[3],
-            1e-5,
-            self._std_weight_velocity * mean[3],
-        ]
-        motion_cov = np.diag(np.square(np.r_[std_pos, std_vel]))
-
-        mean = np.dot(mean, self._motion_mat.T)
-        covariance = (
-            np.linalg.multi_dot((self._motion_mat, covariance, self._motion_mat.T))
-            + motion_cov
-        )
-
         return mean, covariance
 
     def project(

@@ -3,7 +3,8 @@
 Tres, elegibles por configuracion (`input.tracker.type`):
 
   - `botsort` (**el de la plataforma**, `DEFAULT_TRACKER`): BoT-SORT (Aharon et al., 2022), incorporado
-    de su repositorio original, sin re-identificacion ni compensacion de camara. Se eligio entre los
+    de su repositorio original y recortado a lo que se ejecuta, sin re-identificacion ni compensacion de
+    camara. El gating es el tope de costo de cada ronda (`trackers/botsort.py`). Se eligio entre los
     asociadores del marco teorico que trabajan sobre detecciones, con una regla fijada antes de medir
     (ADR-021; `docs/operacion/148`). Empareja tracks con detecciones con asignaciones de costo minimo
     por ronda (`lap.lapjv`, Jonker-Volgenant), como el original.
