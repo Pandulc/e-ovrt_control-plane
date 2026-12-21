@@ -73,6 +73,14 @@ def _region_bbox(subject_bbox: list[float], pattern: PatternDefinition) -> list[
 
 
 def _center_inside_region(detection: Detection, region: list[float]) -> bool:
+    """Criterio de pertenencia: el centro de la caja del EPP dentro de la region, bordes incluidos.
+
+    Equivale a pedir que al menos la mitad del EPP caiga en la region en cada eje (IoA >= 0.5 implica centro
+    adentro; en una esquina, centro adentro garantiza solo IoA >= 0.25): un IoA sin umbral que elegir. El IoU no
+    sirve aca porque castiga la diferencia de tamanos. Entro con el primer commit y no se comparo con otro criterio.
+    Tolera errores de tamano de la caja del EPP, no desplazamientos ni errores de la caja de la persona.
+    Repo docs: operacion/datos/regiones-espaciales-2026-12/.
+    """
     cx, cy = _bbox_center(detection.bbox_xyxy)
     x1, y1, x2, y2 = region
     return x1 <= cx <= x2 and y1 <= cy <= y2
@@ -96,8 +104,16 @@ def _match_epp_to_subjects(
     Usa matching bipartito de cardinalidad maxima (caminos aumentantes) en lugar de
     greedy puro: con cajas de persona superpuestas, el greedy podia "robarle" el casco
     a su dueno real y disparar una alerta falsa aunque hubiera otro EPP disponible.
-    La adyacencia se ordena por cercania al centro de la region para preferir, entre
-    matchings del mismo tamano, las asociaciones espacialmente mas plausibles.
+    La adyacencia se ordena por cercania al centro de la region: cada persona prueba primero
+    su EPP mas cercano. Ese orden NO decide entre personas: si dos se disputan un solo EPP,
+    se lo queda la de menor indice (el orden en que el detector las entrega), aunque el EPP
+    este en el centro de la region de la otra. No es un matching de costo minimo. En obra
+    real, 0 de las 137 falsas alarmas por sujeto son un EPP disputado (ERR-01).
+
+    Garantiza la maxima cobertura DENTRO DEL GRAFO (EPP con el centro en la region), no que
+    cada EPP quede con su dueno fisico: si el grafo tiene una arista falsa (un casco detectado
+    donde no lo hay, en la mano o de un vecino), maximizar la cobertura la usa. En la duda, la
+    regla da por cubierto. En obra real la duda aparece en ~1 % de las coberturas.
     """
 
     adjacency: list[list[int]] = []

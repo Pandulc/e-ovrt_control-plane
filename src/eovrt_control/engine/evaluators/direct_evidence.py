@@ -71,7 +71,8 @@ def _gate_to_subject(
                 best_index, best_iou = index, value
         return best_index
     # region_center: centro del hit dentro de la region del patron sobre la persona
-    # (la misma region que usa spatial_absence — para CR-01, upper_body).
+    # (la misma region que usa spatial_absence — para CR-01, upper_body). Sin matching:
+    # si el hit cae en dos regiones va a la primera persona del evento (por escena da igual).
     center = _bbox_center(hit.bbox_xyxy)
     for index, subject in enumerate(subjects):
         x1, y1, x2, y2 = _region_bbox(subject.bbox_xyxy, pattern)

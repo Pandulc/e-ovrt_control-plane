@@ -94,6 +94,13 @@ class InputSection(BaseModel):
 
 
 class PatternRegionConfig(BaseModel):
+    # Region relativa a la caja de la persona donde se busca el EPP: el centro de su caja tiene que caer adentro
+    # (bordes incluidos). Fracciones de la caja que da el detector, con la y hacia abajo. Los valores del pattern
+    # set oficial (CR-01 0-0.45 con 0.12 por lado; CR-02 0.25-0.85 con 0.08) son una heuristica geometrica que
+    # entro con el primer commit del plano de control y NO se calibro. En obra real explica 1 de las 137 falsas
+    # alarmas por sujeto (ERR-01, por el margen lateral); su costo es el otro sentido: con el cuerpo entero, 0.45
+    # llega casi a la cintura y un casco en la mano ahi cuenta como puesto. Repo docs:
+    # operacion/datos/regiones-espaciales-2026-12/.
     type: str
     y_min_ratio: float = 0.0
     y_max_ratio: float = 1.0
@@ -122,10 +129,19 @@ class DirectEvidenceClassConfig(BaseModel):
 
 
 class PatternEvidenceConfig(BaseModel):
+    # Los dos umbrales de confianza entraron con el primer commit (2204a1e, valores por
+    # defecto) y no se calibraron. El plano de control solo ve lo que el detector ya dejo
+    # pasar: Grounding DINO entrega cajas con puntaje >= su box_threshold (0,30 a 560 px)
+    # y YOLOE con >= 0,25. Por eso, en la campana final, el 0,25 del EPP no quito ninguna
+    # deteccion (el piso efectivo es el del detector) y el 0,35 de la persona es el unico
+    # que actua (obra real con el perfil operativo: 14 % de las detecciones de persona).
+    # Repo docs: operacion/datos/umbrales-de-la-regla-2026-12/.
     min_subject_confidence: float = 0.35
     min_absent_class_confidence: float = 0.25
-    # Piso de proteccion contra cajas de sujeto sin sentido fisico (degeneradas o de
-    # ~20x20 px, donde la region de la regla no deja nada que mirar). Se fijo al
+    # Piso de proteccion contra cajas de sujeto demasiado chicas (~20x20 px, donde la
+    # region de la regla no deja nada que mirar). Las de area casi nula ya las descarta
+    # el plano de medios (min_box_area_px 100), asi que actua entre 100 y 400 px2; es un
+    # piso de area, no de forma (una caja degenerada alargada lo pasa). Se fijo al
     # construir el plano de control y NO se calibro ni se midio. Se mide en pixeles
     # del cuadro original, asi que su sentido fisico depende de la resolucion. En la
     # campana final no descarto ninguna persona (la menor con confianza >= 0,35 midio

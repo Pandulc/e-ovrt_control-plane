@@ -171,7 +171,7 @@ evaluacion temporal extendida y el contrato live ya existen.*
 
 - Ejecutar replay con artefactos reales del plano de medios.
 - Generar fixtures a partir de clips reales seleccionados para evaluacion de pipeline.
-- Calibrar thresholds de region/confianza con salidas DBE.
+- Calibrar thresholds de region/confianza con salidas DBE. (2026-12-20: las regiones nunca se calibraron; quedan declaradas como heuristica, ver `docs/architecture.md`. Los umbrales de confianza se calibraron por mitades solo en el analisis por persona sobre imagenes, no en el pattern set.)
 - Extender ground truth temporal para ventanas, falsos positivos por minuto y tiempo maximo aceptable hasta alerta.
 - Definir el contrato de identificador estable de sujeto emitido por el plano de medios antes de pasar a escenarios EBE.
 
