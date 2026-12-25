@@ -1,5 +1,9 @@
 # ADR-0008 - Servicio HTTP minimo del control-plane
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](../README.md#decisiones).
+
 > Numeracion: sigue la serie de ADRs del proyecto (ver nota en ADR-0006).
 
 ## Contexto

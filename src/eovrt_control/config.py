@@ -142,11 +142,13 @@ class PatternEvidenceConfig(BaseModel):
     # region de la regla no deja nada que mirar). Las de area casi nula ya las descarta
     # el plano de medios (min_box_area_px 100), asi que actua entre 100 y 400 px2; es un
     # piso de area, no de forma (una caja degenerada alargada lo pasa). Se fijo al
-    # construir el plano de control y NO se calibro ni se midio. Se mide en pixeles
-    # del cuadro original, asi que su sentido fisico depende de la resolucion. En la
-    # campana final no descarto ninguna persona (la menor con confianza >= 0,35 midio
-    # 729 px2). No es un criterio de juzgabilidad: subirlo se probo en obra real y no
-    # separa al infractor del ruido. Repo docs: operacion/datos/area-minima-persona-2026-12/.
+    # construir el plano de control y NO se calibro. Se mide en pixeles del cuadro
+    # original, asi que su sentido fisico depende de la resolucion. En los clips medidos
+    # con Grounding DINO (rodaje con tiny y con base, obra real con tiny) no descarto a
+    # nadie: la menor con confianza >= 0,35 midio 729 px2. Con base en obra real, con
+    # YOLOE y en vivo no se midio. No es un criterio de juzgabilidad: subirlo se probo en
+    # obra real y no separa al infractor del ruido. Repo docs:
+    # operacion/datos/area-minima-persona-2026-12/.
     min_subject_area_px: float = 400.0
     # Estrategia de evidencia del patron (spec 41 §6.2, ADR-001/doc 12 §4):
     #   eind    — ausencia espacial (spatial_absence). Default: los pattern sets

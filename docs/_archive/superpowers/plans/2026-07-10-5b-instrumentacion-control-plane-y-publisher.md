@@ -1,5 +1,8 @@
 # Ítem 5b — Instrumentación `t_capture→alert` (mitad control-plane), pattern set `cr01_cr02_v2` y publisher de alertas
 
+> **Es archivo: un plan de julio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../../../README.md).
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica.
+
 > **EJECUTADO el 2026-07-11.** Las 9 tareas están completas (control-plane **177 passed**,
 > ruff limpio; revisión final de rama: LISTO PARA MERGE, sin defectos Critical/Important).
 > Resultados, evidencia y deuda: `docs/operacion/51-instrumentacion-5b-control-plane.md`

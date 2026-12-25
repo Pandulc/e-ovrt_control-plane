@@ -1,5 +1,9 @@
 # ADR-0007 - Corrida live 1:1 con el run del media-plane
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](../README.md#decisiones).
+
 > Numeracion: sigue la serie de ADRs del proyecto (ver nota en ADR-0006).
 
 ## Contexto
@@ -23,6 +27,8 @@ La corrida live del control-plane es 1:1 con exactamente un run del media-plane:
   `degraded` + `degradation_causes[]`.
 - Si la entrada mezclo varios runs de medios, se detecta y la corrida se
   degrada con causa (`runtime/core.py:326`); nunca se agrega en silencio.
+  ✎ 2026-12-25: no quedó así. Si la entrada mezcla varias corridas de medios, el resumen las lista en `media_run_ids` y deja
+  `media_run_id` vacío, pero no marca la corrida como degradada.
 - El sentinela END de la salida propia (`control.alert.v1`) se emite pase lo
   que pase (`transport/alert_bus.py:163`, en el `finally`).
 

@@ -1,5 +1,7 @@
 # Runbook: comparativa de alertas con gdino (antes/despues)
 
+> **Es archivo: los pasos de una comparación de julio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../README.md).
+
 Objetivo: medir el efecto de las mejoras del motor (asociacion 1:1, expiracion,
 cooldown) sobre alertas reales, usando el generador de labs con `gdino`. Requiere
 GPU y el extra pesado.

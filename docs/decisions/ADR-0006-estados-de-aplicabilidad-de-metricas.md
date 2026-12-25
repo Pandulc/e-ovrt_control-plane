@@ -1,5 +1,9 @@
 # ADR-0006 - Estados de aplicabilidad de metricas
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](../README.md#decisiones).
+
 > **Nota de serie (2026-07-29):** desde ADR-0006 la numeracion local adopta la
 > serie de ADRs del proyecto (`docs/decisiones/` del repo `docs`), que es la que
 > el codigo cita como `ADR-006`, `ADR-011`, etc. Ojo: los ADR-0001..0004 locales

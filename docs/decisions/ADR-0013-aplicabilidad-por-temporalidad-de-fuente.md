@@ -1,5 +1,9 @@
 # ADR-0013 - Aplicabilidad por temporalidad de la fuente
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](../README.md#decisiones).
+
 > Numeracion: sigue la serie de ADRs del proyecto (ver nota en ADR-0006).
 
 ## Contexto
@@ -51,7 +55,9 @@ La temporalidad se DETECTA, no se configura:
   percepcion y asociacion espacial.
 - Evidencia medida que motivo la decision y quedo como comportamiento cableado:
   137 eventos de patron / 0 alertas sobre el BENCH de imagenes (doc 33
-  seccion 4).
+  seccion 4). Ese diagnostico pedia dos cuadros seguidos. Con la regla
+  oficial, que pide milisegundos, no hay reloj contra el cual medir la
+  espera y cada imagen con falta alerta en el acto (`tests/test_replay.py`).
 - `source_clock` gana el valor `none`; el fixture y el gate temporal del motor
   no cambian (son temporales).
 

@@ -139,9 +139,9 @@ class PatternEngine:
         que `snapshot_active`: sin efectos (no toca `self._state`), copia los items
         antes de iterar porque el hilo de ejecucion puede estar mutando el estado.
 
-        Los tiempos de avance (`elapsed_ms`, `clear_elapsed_ms`) son tiempo de
-        FUENTE, el mismo reloj con el que `_confirmation_met`/`_resolution_met`
-        deciden: la barra llega a 100 % exactamente cuando el motor transiciona.
+        `elapsed_ms` y `clear_elapsed_ms` son tiempo de FUENTE, el reloj con el que deciden
+        `_confirmation_met`/`_resolution_met`. `elapsed_ms` sigue corriendo mientras se ve el
+        EPP: puede pasar `confirm_after_ms` sin alerta, que exige ademas un cuadro con falta.
         `active_ms` es el transcurrido real (monotonico) desde la primera evidencia,
         con la misma semantica que en `snapshot_active`.
         """

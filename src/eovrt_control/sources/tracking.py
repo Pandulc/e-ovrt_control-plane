@@ -1,13 +1,13 @@
 """Identidad por sujeto como capacidad del control-plane (decorador de fuente).
 
-ADR-002 planeaba portar el `SimpleIoUTracker` al **media-plane** para que emitiera
-`track_id` en `media.detection.v1`. Ese puerto nunca se ejecutó (doc 79: "hoy nadie
-produce track_id"), y la campaña G1 (doc 89) midió la capacidad con una herramienta
-post-hoc: **F1 0,789 → 0,930 con las MISMAS detecciones**, el mejor resultado del
-banco.
+El plano de medios entrega las personas sin identidad (`track_id` vacio). Este modulo
+se la pone al leer la fuente. En la campaña final, con las mismas detecciones del rodaje
+a 30 cuadros por segundo, el F1 por episodio paso de 0,841 por escena a 0,955 por sujeto
+(sin contar los clips sin infraccion). En obra real la lectura por sujeto da mas falsas
+alarmas (137 contra 26) y deja sin juzgar el 43 % de las detecciones de persona.
 
-Este modulo convierte esa herramienta en capacidad de plataforma, como decorador de
-**fuente**, y no como paso del media-plane. Tres consecuencias:
+Es una capacidad de la plataforma, como decorador de **fuente**, y no como paso del
+media-plane. Cuatro consecuencias:
 
   - **Sirve para DBE y para EBE/live por igual**: decora cualquier `MediaEventSource`
     (`JsonlSource` o `BusSource`), asi que la identidad no depende de que el productor
@@ -17,7 +17,7 @@ Este modulo convierte esa herramienta en capacidad de plataforma, como decorador
     existente cambia de comportamiento.
   - **El algoritmo es elegible** (`input.tracker.type`). El de la plataforma es `botsort`
     (BoT-SORT, Aharon et al., 2022; ADR-021), y es el que corre sin la seccion. `bytetrack` y
-    `simple_iou` (el asociador propio de la primera version, el de los parrafos de arriba) quedan
+    `simple_iou` (el asociador propio de la primera version) quedan
     como contraste. Ver `eovrt_control.trackers`.
 
 Trade-off declarado: el `track_id` NO queda en `detections.jsonl` (la fuente de verdad

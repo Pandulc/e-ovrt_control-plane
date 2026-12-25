@@ -11,6 +11,8 @@ from eovrt_control.contracts.pattern import EvidenceRef, PatternEvidence
 
 LABEL_ALIASES: dict[str, set[str]] = {
     "person": {"person", "worker", "human", "people"},
+    # "hard_hat" nunca coincide: _normalize_label pasa los guiones bajos a espacios.
+    # Se deja como corrio en la evidencia.
     "helmet": {"helmet", "hardhat", "hard_hat", "safety helmet", "protective helmet"},
     "vest": {
         "vest",

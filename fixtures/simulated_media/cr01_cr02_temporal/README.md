@@ -1,29 +1,30 @@
-# Simulacion CR-01/CR-02 temporal
+# La escena del ejemplo
 
-Fixture sintetico compatible con `media.detection.v1`.
+Doce cuadros de un video inventado, uno cada medio segundo, con las detecciones ya hechas. Sirve para ver trabajar la regla sin cámara
+ni modelo.
 
-Representa una secuencia de 12 unidades visuales de una misma fuente de video:
+| Quién | Qué le pasa |
+|---|---|
+| `worker_a` | Empieza con todo puesto. Está sin casco entre los 1,5 y los 3,5 segundos |
+| `worker_b` | Aparece en dos cuadros, al segundo 1 y al 1,5, sin casco ni chaleco |
+| `worker_c` | Entra a los 2 segundos con todo puesto. Está sin chaleco entre los 2,5 y los 4,5 |
 
-- `worker_a`: comienza equipado, luego persiste sin casco durante 5 frames.
-- `worker_b`: aparece sin EPP solo 2 frames; debe quedar como condicion transitoria sin alerta.
-- `worker_c`: comienza equipado y luego persiste sin chaleco durante 5 frames.
-
-La configuracion `configs/patterns/cr01_cr02_temporal_eval.yaml` confirma patrones despues de
-3 frames consecutivos y resuelve despues de 2 frames limpios.
-
-Uso:
+Desde la raíz del repositorio:
 
 ```bash
 eovrt-control replay configs/replay_simulated_cr01_cr02_temporal.yaml
-eovrt-control evaluate-alerts \
-  runs/simulated_cr01_cr02_temporal/alerts.jsonl \
-  fixtures/simulated_media/cr01_cr02_temporal/ground_truth.json \
-  --output runs/simulated_cr01_cr02_temporal/eval_temporal.json
 ```
 
-Expectativa:
+Tiene que dar **dos alertas**: falta de casco a los 2 segundos y falta de chaleco a los 2,5. Las
+[reglas del ejemplo](../../../configs/patterns/cr01_cr02_temporal_eval.yaml) confirman cuando la falta lleva 1 segundo, no los 4 y 7 de
+la plataforma, para que la escena sea corta. Miran la escena entera, sin distinguir personas: por eso las dos cuentas empiezan con
+`worker_b`. Siguiendo a cada persona, `worker_b` no alcanza a dar ninguna alerta.
 
-- 2 alertas esperadas.
-- CR-01 para `worker_a`.
-- CR-02 para `worker_c`.
-- 0 alertas para `worker_b`.
+Para comparar con las alertas esperadas:
+
+```bash
+python -m pytest -q tests/test_temporal_evaluation.py -k f1_one
+```
+
+El comando `eovrt-control evaluate-alerts` no sirve para este ejemplo, porque mide con los plazos de la plataforma. Los archivos
+`ground_truth*.json` de esta carpeta son de las pruebas de código.

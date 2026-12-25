@@ -1,5 +1,7 @@
 # Reporte de resultados — Pipeline HF/YOLO → Control Plane (video Intel)
 
+> **Es archivo: el informe de una corrida de junio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../README.md).
+
 **Fecha del run:** 2026-06-26  
 **Escenario:** DBE (replay offline)  
 **Autor del experimento:** equipo e-OVRT / TFG  

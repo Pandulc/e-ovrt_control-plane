@@ -1,157 +1,158 @@
-# E-OVRT Control Plane
+# e-ovrt_control-plane
 
-Plano de control experimental para E-OVRT-VDP. Recibe evidencia perceptual generada por el plano de medios, evalua patrones de riesgo y registra alertas internas trazables.
+**El motor de reglas: decide cuándo la falta de un casco o de un chaleco se convierte en una alerta.**
 
-## Alcance inicial
+> Es una parte de **[E-OVRT-VDP](https://github.com/simonll4/e-ovrt-vdp)**, una plataforma experimental que mira video de
+> obra y avisa cuando una persona está sin casco o sin chaleco de alta visibilidad.
+>
+> [Qué es el proyecto](https://github.com/simonll4/e-ovrt-vdp) ·
+> [Resultados finales](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/results/README.md) ·
+> [Levantar la plataforma completa](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/infra/platform/README.md) ·
+> [El informe](https://github.com/simonll4/e-ovrt-vdp/blob/main/informe/README.md)
 
-Esta primera iteracion baja deliberadamente la complejidad operacional para concentrarse en la logica:
+Recibe, cuadro por cuadro, las cajas de las personas, los cascos y los chalecos que encontró el detector. Se fija si a alguien
+le falta algo y confirma una alerta recién cuando la falta se sostiene varios segundos. Deja las alertas en archivos y, si se
+activa, también las publica en un bus de mensajes.
 
-- Entrada offline DBE desde `detections.jsonl` del plano de medios.
-- Patrones CR-01 y CR-02 sobre evidencia `person`, `helmet` y `vest`.
-- Persistencia append-only en JSONL, sin base de datos robusta.
-- Estado temporal simple con persistencia por `timestamp_ms` y fallback por frames. El pattern set oficial `cr01_cr02_v2` opera con `granularity: scene`: la clave de estado es `(pattern_id, source_id)` (ADR-0012); la granularidad por sujeto se activa por config (`cr01_cr02_v2_subject` con `input.track_persons: true`) y es la otra lectura de la misma regla, no un agregado: por escena con una persona, por sujeto con varias (ADR-021 del proyecto).
-- CLI local para replay y generacion de artefactos de corrida.
+No ve imágenes: trabaja solo con las cajas y sus confianzas. Tampoco le avisa a nadie: de eso se ocupa la distribución.
 
-El modulo tambien es un **servicio HTTP config-driven** (`eovrt-control serve`, FastAPI en `:8081`, ADR-0008) y consume el bus ZeroMQ del media-plane en vivo (ver "Servicio HTTP y camino live"). No incluye UI, brokers, base de datos relacional/documental, zonas, integracion con notificaciones externas ni decisiones normativas automaticas.
-
-## Estructura: nucleo `eovrt_control` + `eovrt_labs`
-
-El repo separa el nucleo de la logica de control de las herramientas experimentales:
-
-- **`eovrt_control` (nucleo, `eovrt-control`)**: contratos, motor de patrones, replay, evaluacion y export de artefactos. Dependencias livianas (`pydantic`, `pyyaml`, `typer`, `rich`); no requiere torch ni OpenCV.
-- **`eovrt_labs` (labs, `eovrt-labs`)**: generador de detecciones con inferencia real (gdino / yolo-ppe / yoloe) y visualizacion de alertas sobre video. Requiere el extra pesado `.[labs]` (torch, transformers, ultralytics, opencv). Depende del nucleo solo para los contratos y el export de alertas.
-
-```bash
-pip install -e .            # nucleo (control plane)
-pip install -e ".[labs]"    # + generador y visualizacion (torch/opencv/transformers)
-pip install -e ".[dev]"     # + pytest y ruff
-```
-
-## Flujo
+## Cómo funciona
 
 ```text
-media detections.jsonl
-        |
-        v
-DetectionEvent -> PatternEngine -> PatternStateChanged -> AlertEvent
-        |                 |
-        v                 v
- errors.jsonl       metrics.jsonl / summary.json
+detecciones del cuadro → ¿a quién le falta algo? → ¿la falta se sostiene? → una alerta por episodio
+ archivo o bus :5557        casco · chaleco             4 s · 7 s            archivo y bus :5558
 ```
 
-## Uso previsto (nucleo)
+El detector solo informa lo que ve; la falta se deduce. A cada persona se le busca un casco en la parte alta de su caja y un
+chaleco en el torso. Por eso, un casco que el detector no ve cuenta igual que uno que no está.
+
+| Regla | La alerta se confirma si la falta se sostiene | El episodio termina si se lo ve puesto | Severidad |
+|---|---|---|---|
+| Persona sin casco (CR-01) | 4 segundos | 2 segundos | alta |
+| Persona sin chaleco (CR-02) | 7 segundos | 3 segundos | media |
+
+Sale **una alerta por episodio**, no una por cuadro. Si el casco aparece un instante y se vuelve a perder, la cuenta sigue. Si
+la falta termina y más tarde vuelve a empezar, es otro episodio y otra alerta.
+
+La misma regla se lee de dos formas, y cada corrida declara cuál usa:
+
+- **Por escena:** una sola cuenta para todo el cuadro. Alcanza cuando hay una persona.
+- **Por sujeto:** una cuenta para cada persona. Para seguir a cada una de un cuadro a otro usa BoT-SORT, un método publicado
+  que acá trabaja con las cajas, sin mirar la imagen. Es la que corresponde cuando hay varias personas.
+
+Cada archivo de `configs/patterns/` es un conjunto de reglas:
+
+| Conjunto | Para qué está |
+|---|---|
+| `cr01_cr02_v2` · `cr01_cr02_v2_subject` | **Los de la plataforma**: la misma regla, por escena y por sujeto |
+| `cr01_cr02_v2_sens_*` | Variantes de análisis: mueven algún umbral para medir cuánto pesa |
+| `cr01_cr02_edir_v1` · `cr01_cr02_hyb_or_v1` · `cr01_bare_head_v1` | Variantes de experimentos: usan que el detector busque la infracción misma, como «persona sin casco» |
+| `cr01_cr02_temporal_eval` · `cr01_cr02_v1` | Solo para el ejemplo y para las pruebas del código; a la `v1` la reemplazó la `v2` |
+
+## Probarlo
+
+Alcanza con Python 3.11 o superior: no hace falta cámara, ni GPU, ni los otros repositorios. Si tu equipo tiene una versión anterior,
+[`uv`](https://docs.astral.sh/uv/) consigue la que hace falta: en lugar de `python3 -m venv .venv`, `uv venv --python 3.11 --seed .venv`.
 
 ```bash
-eovrt-control replay configs/replay_dbe_cr01_cr02.yaml
-```
-
-La corrida crea un directorio timestampeado bajo `runs/` (`runs/<run.name>_<timestampUTC>_<sufijo>/`, p. ej. `runs/replay_dbe_cr01_cr02_20260819T120000Z_ab12cd/`) con `effective_config.yaml`, `pattern_events.jsonl`, `alerts.jsonl`, `alerts.csv`, `pattern_progress.jsonl`, `metrics.jsonl`, `errors.jsonl` y `summary.json`.
-
-Si los patrones exigen confirmacion multi-frame (`confirm_after_frames > 1` o `confirm_after_ms`) pero las detecciones de personas no traen un `detection_id` estable, el replay emite una advertencia (en consola y en `summary.warnings`): la persistencia temporal no podra confirmar condiciones. Genera detecciones con tracking o publica IDs estables desde el plano de medios.
-
-## Servicio HTTP y camino live
-
-- **`eovrt-control serve`** (ADR-0008): servicio FastAPI en `:8081` (`--host`/`--port`). Endpoints: `GET /healthz`, `GET /readyz`, `POST /api/runs` (dispara una corrida `replay` o `live`; config por referencia `config_path` o por payload `config`, ADR-009), `GET /api/runs`, `GET /api/runs/current` (snapshot de patrones activos), `GET|DELETE /api/runs/{id}`, `GET /api/runs/{id}/{alerts,pattern-progress,pattern-events,received-units}`, `GET /api/config`. La webconsole y el runner son clientes de este servicio; la CLI queda para el camino offline.
-- **`eovrt-control live <config>`** (EBE, ADR-0007): consume el bus ZeroMQ del media-plane por SUB (`input.type: bus`, endpoint `tcp://<host>:5557`, topicos `media.detection.v1.` y `run.lifecycle.v1.`). Corrida 1:1 que cierra con `run_finished`. El SUB debe suscribirse ANTES de disparar el run del media-plane (PUB/SUB pierde lo previo a la suscripcion); los huecos de `seq` se cuentan como eventos perdidos, nunca se silencian.
-- **Bus de alertas** (`alert_bus`, insumo del modulo de distribucion): publisher XPUB de `control.alert.v1` que bindea `tcp://0.0.0.0:5558`. **`alert_bus.enabled` es `false` por default** — sin habilitarlo, la distribucion lee 0 alertas aunque el motor produzca. El JSONL sigue siendo la verdad; el bus solo transporta.
-- **`EOVRT_CONTROL_RUNS_DIR`**: directorio raiz de artefactos de corrida del servicio (default `runs/` relativo al CWD).
-- **`eovrt-control evaluate-alerts` v2**: ademas de precision/recall, computa **SDR** y **TTFD** (con `--detections` y `--patterns`, spec 43 seccion 10) y **FAR/hora**, con matching bipartito de cardinalidad maxima (Kuhn) por ventana en ms a nivel episodio; las `re_alerts` no cuentan como FP (ADR-0011) y la censura por dimensionamiento del clip se reporta como `metric_censored`.
-
-## Semantica de patrones
-
-- **Asociacion EPP<->persona 1:1**: cada casco/chaleco valida a lo sumo a una persona, con matching bipartito de cardinalidad maxima (Kuhn, caminos aumentantes; sin costos). Un EPP ajeno ya no suprime la alerta de otra persona superpuesta, y con cajas superpuestas no le "roba" el EPP a su dueno si hay otro disponible. Si dos personas se disputan un solo EPP, se lo queda la primera del evento (el orden del detector), no la mas cercana. Ver `docs/architecture.md`.
-- **Persistencia temporal**: una condicion se confirma tras `confirm_after_ms`/`confirm_after_frames` de evidencia sostenida y se resuelve tras `resolve_after_ms`/`resolve_after_frames` de evidencia limpia.
-- **Expiracion de sujetos ausentes** (opcional): `subject_absent_timeout_ms`/`_frames` resuelve un sujeto que deja de observarse antes de limpiar la condicion.
-- **Cooldown de re-alerta** (opcional): `realert_cooldown_ms`/`_frames` evita una nueva alerta por cada ciclo `resolved -> confirmed` dentro de la ventana. **La plataforma NO usa cooldown** (ADR-0011): el motor emite en cada confirmacion y las `re_alerts` no son falsos positivos; el cooldown queda como capacidad del motor sin uso.
-
-El pattern set oficial y UNICO vigente es `configs/patterns/cr01_cr02_v2.yaml` (CR-01 high `confirm_after_ms: 4000`, CR-02 medium `confirm_after_ms: 7000`, `granularity: scene`). `cr01_cr02_v1.yaml` esta **deprecado** (hallazgo F-DR9: su timing por frames produce falsos `missed` contra `derive_clip_gt`) y se conserva solo como fixture de tests. `cr01_cr02_temporal_eval.yaml` ejercita persistencia + expiracion + cooldown en el fixture sintetico.
-
-> ✎ **2026-08-28 — pattern sets de campaña (variable unica frente a `v2`; `docs/operacion/130`).**
-> "Unico vigente" describe el set **de referencia**, no el unico en `configs/patterns/`. Las
-> campañas del banco de clips usaron cuatro sets derivados de `v2` que cambian **una sola
-> variable** cada uno y comparten sus umbrales (4.000/7.000 ms, histeresis 2.000/3.000):
-> `cr01_cr02_v2_subject.yaml` (`granularity: subject`, campañas G1/R2/R4/R6/I2),
-> `cr01_cr02_edir_v1.yaml` (evidencia **directa** — `person_without_helmet_direct` /
-> `person_without_vest_direct`, campaña D1), `cr01_cr02_hyb_or_v1.yaml` (hibrido OR, campaña H1)
-> y `cr01_bare_head_v1.yaml` (CR-01 por `bare_head`, campaña B1). La identidad por sujeto de G1
-> se habilita ademas con `input.track_persons: true` (un asociador por `source_id`, ver
-> `docs/architecture.md`; sin `track_id` degrada a escena con causa `no_track_id`). Ninguno de
-> ellos reemplaza a `v2` como set oficial.
->
-> ✎ **2026-11-23 — el asociador de la lectura por sujeto es BoT-SORT.** `input.tracker.type` elige
-> entre `botsort` (el de la plataforma, y el que corre si la config no dice otro), `bytetrack` y
-> `simple_iou` (el anterior, propio; quedan como contraste). BoT-SORT corre sin re-identificacion ni
-> compensacion de camara, con los valores de su repositorio; el codigo de terceros esta en
-> `src/eovrt_control/trackers/_vendor/`, con su licencia y su procedencia. Una persona que no llega
-> a tener track recibe un id de un solo cuadro (`untracked_...`) y por sujeto no se la juzga.
-> Detalle en `docs/architecture.md`, seccion "Identidad por sujeto".
-
-## Simulacion temporal CR-01/CR-02
-
-El repo incluye un fixture sintetico que simula la salida del plano de medios (`media.detection.v1`) para probar persistencia temporal:
-
-- `worker_a`: CR-01 persistente, persona sin casco durante 3+ frames.
-- `worker_b`: condicion transitoria sin EPP durante 2 frames, no debe alertar.
-- `worker_c`: CR-02 persistente, persona sin chaleco durante 3+ frames.
-
-```bash
+git clone https://github.com/Pandulc/e-ovrt_control-plane.git
+cd e-ovrt_control-plane
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 eovrt-control replay configs/replay_simulated_cr01_cr02_temporal.yaml
-# los directorios de corrida son timestampeados: usar el que creo el replay
-eovrt-control evaluate-alerts \
-  runs/<name>_<timestampUTC>_<sufijo>/alerts.jsonl \
-  fixtures/simulated_media/cr01_cr02_temporal/ground_truth.json \
-  --output runs/<name>_<timestampUTC>_<sufijo>/eval_temporal.json
 ```
 
-Metricas: alertas esperadas/observadas/matcheadas, missed, unexpected, duplicates, precision, recall, F1 y latencia hasta alerta (frames y ms). El caso feliz da F1 = 1.0.
+El ejemplo lee las detecciones de [una escena inventada](fixtures/simulated_media/cr01_cr02_temporal/README.md): seis segundos,
+tres personas. Tiene que terminar así:
 
-## Generador de detecciones (labs, sin plano de medios)
+```text
+Control run: simulated_cr01_cr02_temporal
+Unidades procesadas: 12
+Alertas: 2
+```
 
-Para probar el control plane con inferencia real sin levantar el media plane:
+Las «unidades» son cuadros. Las dos alertas quedan en `runs/simulated_cr01_cr02_temporal/alerts.csv`: falta de casco a los
+2 segundos y falta de chaleco a los 2,5. Para que la escena sea corta, este ejemplo confirma al segundo; la regla de la
+plataforma espera 4 y 7 segundos.
+
+Con [e-ovrt_alert-distribution](https://github.com/simonll4/e-ovrt_alert-distribution#probarlo) instalado al lado, el tramo que sigue
+toma esas dos alertas y arma los avisos, sin enviarlos:
 
 ```bash
-pip install -e ".[labs]"
-eovrt-labs generate-detections \
-  --input path/a/imagenes_o_video \
-  --output fixtures/hf_media/latest/detections.jsonl \
-  --backend gdino \
-  --device cuda \
-  --track \
-  --run-id run_20260702_001 \
-  --source-id camera_01
-eovrt-control replay configs/replay_dbe_cr01_cr02.yaml
+cd ../e-ovrt_alert-distribution
+.venv/bin/eovrt-distribute replay --alerts ../e-ovrt_control-plane/runs/simulated_cr01_cr02_temporal/alerts.jsonl \
+  --out-dir runs/desde-control --config configs/example.yaml
+cd -
 ```
 
-Nota: `configs/replay_hf_detections.yaml` fue archivado (esta roto: su input gitignorado no viaja con el repo; ver `configs/_archive/README.md`). Para replay sobre el JSONL generado, apuntar el `input.path` de la config al archivo producido por el generador.
-
-Backends disponibles: `gdino` (open-vocabulary, por defecto), `yolo-ppe` (construction-site-safety) y `yoloe`. El CLI expone solo los parametros esenciales; los ajustes finos de deteccion y tracking se pasan por un YAML opcional:
+Las pruebas se corren así:
 
 ```bash
-eovrt-labs generate-detections -i video.mp4 --backend gdino --track \
-  --tuning configs/tuning/example.yaml
+python -m pytest -q                                              # todas las del plano de control
+python -m pytest -q tests/test_temporal_evaluation.py -k f1_one  # el ejemplo contra las alertas que tiene que dar
 ```
 
-Ver `configs/tuning/example.yaml` para la lista completa de parametros y sus defaults.
+Cada tanto, la primera se corta a la mitad por un aborto de la biblioteca ZeroMQ en una prueba de carga del bus. Si no imprime
+el total, se repite.
 
-## Visualizacion de alertas sobre video (labs)
+Lo que sigue necesita algo más:
 
-Cada `replay` deja un `alerts.csv` normalizado (bbox, condicion, severidad, sujeto, clase ausente, rationale) que puede usarse para revisar frames:
+| Si querés… | Comando | Qué hace falta |
+|---|---|---|
+| Aplicar la regla a un video ya procesado | `eovrt-control replay configs/replay_dbe_cr01_cr02.yaml` | Una corrida del plano de medios: en `input.path` va la ruta de su `detections.jsonl` |
+| Dejar andando el servicio | `eovrt-control serve` | Nada: queda en `http://localhost:8081`, con la API en `/docs` |
+| Escuchar una corrida en vivo | `eovrt-control live configs/live_ebe_cr01_cr02.yaml` | El plano de medios, con su bus prendido. Este comando se arranca primero y no muestra el resultado hasta que la corrida termina ([los pasos](docs/contracts.md#los-dos-buses-de-mensajes)) |
+| Detectar con un modelo desde acá, o dibujar las alertas sobre el video | `eovrt-labs --help` | `pip install -e ".[labs]"`, que baja PyTorch, y en lo posible una GPU |
 
-```bash
-eovrt-labs draw-alert-frames \
-  --video path/al/video.mp4 \
-  --alerts runs/<control_run>/alerts.csv \
-  --output-dir runs/<control_run>/visual_alerts \
-  --stage confirm
-```
+## Dónde encaja
 
-Tambien se aceptan `alerts.jsonl` y `pattern_events.jsonl`. La salida incluye imagenes anotadas, `index.csv` y `alerts_details.csv`.
+| Repositorio | Qué hace | Puerto |
+|---|---|---|
+| [e-ovrt-vdp](https://github.com/simonll4/e-ovrt-vdp) | La portada: qué es el proyecto, cómo funciona y qué resultados dio | — |
+| [e-ovrt_media-plane](https://github.com/simonll4/e-ovrt_media-plane) | Plano de medios: recibe video o imágenes y detecta personas, cascos y chalecos | `:8080` |
+| **[e-ovrt_control-plane](https://github.com/Pandulc/e-ovrt_control-plane)** | **Plano de control: aplica las reglas y confirma la alerta cuando la falta se sostiene** ← este repositorio | `:8081` |
+| [e-ovrt_alert-distribution](https://github.com/simonll4/e-ovrt_alert-distribution) | Distribución: entrega cada alerta confirmada por MQTT | `:8082` |
+| [e-ovrt_experimental-setup](https://github.com/simonll4/e-ovrt_experimental-setup) | Experimentos, resultados, consola web y despliegue de la plataforma completa | `:8090` |
+| [e-ovrt_datasets](https://github.com/Pandulc/e-ovrt_datasets) | Datos: bancos de evaluación, anotaciones de referencia y los scripts que los arman | — |
 
-## Estado
+## Qué hay en cada carpeta
 
-Ver [docs/progress.md](docs/progress.md).
+| Carpeta | Qué tiene | Estado |
+|---|---|---|
+| `src/` | El código: `eovrt_control` es el plano de control y `eovrt_labs`, las herramientas de laboratorio | vigente |
+| `configs/` | Una configuración por tipo de corrida, con su [índice](configs/README.md); las reglas están en `configs/patterns/`. Lo de `configs/_archive/` es historia | vigente |
+| `fixtures/` | Detecciones inventadas, con las alertas que tienen que dar: las usan el ejemplo y las pruebas | vigente |
+| `tests/` | Las pruebas automáticas | vigente |
+| `scripts/` | Dos utilitarios: comparar las alertas de dos corridas y volver a generar la escena del ejemplo | vigente |
+| `infra/` | La imagen de contenedor que usa el despliegue de la plataforma completa | vigente |
+| `docs/` | Cómo funciona, decisiones y archivo, con su [índice](docs/README.md) | vigente |
+| `runs/` | Una carpeta por corrida, con sus alertas y registros | se genera al correr |
+
+## Documentación
+
+| Si querés… | Andá a |
+|---|---|
+| saber qué está vigente, qué se decidió y qué es archivo | [`docs/README.md`](docs/README.md) |
+| entender cómo decide la regla, sus tiempos y sus límites | [Cómo funciona el plano de control](docs/architecture.md) |
+| conectarlo con otro programa: formatos, archivos, API y buses | [Contratos](docs/contracts.md) |
+| saber qué pasa si se pierde algo en vivo | [Los dos buses](docs/contracts.md#los-dos-buses-de-mensajes) |
+| elegir una configuración para empezar | [`configs/README.md`](configs/README.md) |
+| vigilar otra falta, por ejemplo guantes | [Agregar una condición](docs/architecture.md#agregar-una-condición) |
+| usar en una regla un dato nuevo del evento, por ejemplo la velocidad | [Cómo usar un dato nuevo del evento](docs/contracts.md#cómo-usar-un-dato-nuevo-del-evento) |
+| ver qué se puede cambiar en toda la plataforma | [Qué se puede cambiar, y qué hay que tocar](https://github.com/simonll4/e-ovrt-vdp/blob/main/plataforma/02-arquitectura.md#qué-se-puede-cambiar-y-qué-hay-que-tocar) |
+
+Para leer el código, en este orden:
+
+1. [`cli.py`](src/eovrt_control/cli.py): los comandos.
+2. [`runtime/core.py`](src/eovrt_control/runtime/core.py): `execute_over_source` es el recorrido completo de una corrida.
+3. [`sources/`](src/eovrt_control/sources): de dónde salen las detecciones, un archivo o el bus, y dónde se le da identidad a cada persona.
+4. [`engine/evaluators/spatial_absence.py`](src/eovrt_control/engine/evaluators/spatial_absence.py): decide, en un cuadro, a quién le
+   falta algo.
+5. [`engine/pattern_engine.py`](src/eovrt_control/engine/pattern_engine.py): `PatternEngine.process` lleva las cuentas en el tiempo y
+   confirma la alerta.
+6. [`sinks/`](src/eovrt_control/sinks) y [`transport/alert_bus.py`](src/eovrt_control/transport/alert_bus.py): por dónde sale.
+7. [`service/run_manager.py`](src/eovrt_control/service/run_manager.py): lo mismo, pedido por HTTP.
 
 ## Licencia
 
-El código y la documentación de este repositorio se distribuyen bajo licencia MIT
-(ver [`LICENSE`](LICENSE)).
+El código y la documentación de este repositorio se distribuyen bajo licencia MIT (ver [`LICENSE`](LICENSE)).

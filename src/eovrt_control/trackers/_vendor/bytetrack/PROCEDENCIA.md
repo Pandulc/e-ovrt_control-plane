@@ -1,5 +1,8 @@
 # Procedencia de este código
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página.
+
 ByteTrack (Zhang et al., 2022, *ByteTrack: Multi-Object Tracking by Associating Every Detection
 Box*, ECCV 2022) en la implementación de **supervision 0.29.1** (Roboflow, licencia MIT; ver
 `LICENSE-supervision.md`), que a su vez porta el repositorio original `ifzhang/ByteTrack` (MIT).
@@ -12,7 +15,7 @@ Es la misma implementación que el plano de medios usa para pre-anotar la refere
 - `sv.ByteTrack` está deprecado desde supervision 0.28 y se retira en la 0.30.
 - Su reemplazo, el paquete `trackers`, exige supervision ≥ 0.31 y opencv; el plano de control no
   tiene ninguna dependencia de visión y así sigue.
-- Copiado, el algoritmo queda fijo: necesita solo numpy y scipy (extra `tracking`).
+- Copiado, el algoritmo queda fijo: necesita solo numpy y scipy, que se instalan con el paquete.
 
 ## Qué se cambió
 

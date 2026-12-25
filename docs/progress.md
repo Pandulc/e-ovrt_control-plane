@@ -1,5 +1,11 @@
 # Progreso
 
+> **Es la bitácora: qué cambió en el código y cuándo.** Cómo funciona hoy está en [la documentación](README.md).
+>
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](README.md#decisiones).
+
 ## 2026-12-19 — el codigo de terceros de los asociadores, recortado a lo que se ejecuta
 
 - **`trackers/_vendor/botsort`**: se quito todo lo que la plataforma no ejecuta nunca. Son las

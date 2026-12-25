@@ -1,5 +1,8 @@
 # Plan 2 — `MediaEventSource`, bus ZeroMQ y runtime live
 
+> **Es archivo: un plan de julio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../../../README.md).
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica.
+
 > **EJECUTADO el 2026-07-10.** Las 7 tareas están completas. Resultados, evidencia y deuda:
 > `docs/operacion/37-plan2-bus-y-live-resultados.md` (repo `docs`).
 >

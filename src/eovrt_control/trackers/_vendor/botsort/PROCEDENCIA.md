@@ -1,5 +1,8 @@
 # Procedencia de este código
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página.
+
 BoT-SORT (Aharon, Orfaig y Bobrovsky, 2022, *BoT-SORT: Robust Associations Multi-Pedestrian Tracking*),
 copiado de su repositorio original, `NirAharon/BoT-SORT` (licencia MIT; ver `LICENSE-BoT-SORT`), y
 **recortado a lo que la plataforma ejecuta**. Corre **sin re-identificación ni compensación del movimiento
@@ -25,7 +28,7 @@ el sha256 del original, los cambios y el recorte.
 
 `np.float` era el alias de numpy para el `float` de Python, es decir, float64; numpy lo retiró.
 
-Se conserva `lap.lapjv` para la asignación, como en el original (extra `tracking`).
+Se conserva `lap.lapjv` para la asignación, como en el original (`lap` se instala con el paquete).
 
 ## Qué se quitó (✎ 2026-12-19: lo que con la plataforma no se ejecuta nunca)
 

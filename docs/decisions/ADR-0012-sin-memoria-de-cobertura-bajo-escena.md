@@ -1,5 +1,9 @@
 # ADR-0012 - Sin memoria de cobertura bajo granularidad de escena
 
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica. No
+> hacen falta para entender esta página. Lo mismo vale para los «spec N». Las decisiones de este repositorio, que llevan cuatro
+> cifras (ADR-0006), sí están: ver [la lista](../README.md#decisiones).
+
 > Numeracion: sigue la serie de ADRs del proyecto (ver nota en ADR-0006).
 
 ## Contexto
@@ -21,7 +25,7 @@ natural a escena; la memoria de cobertura no.
    la ignora y declara la degradacion con causa
    `coverage_memory_unsupported_scene` en `degradation_causes[]`.
 2. La memoria sobrevive unicamente bajo `granularity: subject` con `track_id`
-   presente (G1, demostrativa) — el unico regimen con identidad de sujeto. No
+   presente (G1, la lectura por sujeto) — el unico regimen con identidad de sujeto. No
    se elimina codigo (coherente con ADR-0011: capacidad del motor no usada por
    la plataforma).
 3. `subject_absent_timeout_*` SI se reinterpreta a nivel escena: si no se

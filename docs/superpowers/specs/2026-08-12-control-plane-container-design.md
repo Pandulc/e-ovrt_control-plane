@@ -1,5 +1,7 @@
 # Contenedor del control-plane — diseño
 
+> **Es archivo: un diseño de agosto de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../../README.md).
+
 Fecha: 2026-08-12
 Repo: `e-ovrt_control-plane`
 Motivo: cerrar B2 del relevamiento 114 sin cambiar la semántica del servicio.

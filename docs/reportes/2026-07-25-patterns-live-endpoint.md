@@ -1,5 +1,7 @@
 # Informe: patrones activos en vivo por HTTP
 
+> **Es archivo: un informe de julio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../README.md).
+
 ## Qué se hizo
 
 Feature de solo lectura para exponer, en `GET /api/runs/current`, qué patrones de

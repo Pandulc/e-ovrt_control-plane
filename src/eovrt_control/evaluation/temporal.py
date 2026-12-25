@@ -465,8 +465,8 @@ class TemporalAlertEvaluation(BaseModel):
     # p.ej. `subject_level_identity`) viven en `cause` de cada entrada de
     # `ttfd_by_episode`/`sdr_by_episode`.
     ttfd_sdr_applicability: str | None = None
-    # Criterio de "deteccion positiva valida" auditable, p.ej.
-    # "spatial_absence(cr01_cr02_v2) >=1 evidencia". `None` si no se computo.
+    # Con que pattern set se decidio que un cuadro es positivo. El rotulo "spatial_absence" es fijo:
+    # el evaluador es el de su `evidence.strategy` (directa en ALR-04 y ALR-06, hibrida en ALR-05).
     positive_criterion: str | None = None
     detections_path: str | None = None
 
@@ -1005,12 +1005,12 @@ def _evaluate_v2(
     `timestamp_ms is None`) no es evaluable temporalmente y se declara
     `not_applicable` en vez de contarse silenciosamente como missed/FP.
 
-    Por episodio: candidatos = alertas con `condition_id` igual, misma clave
-    (escena o sujeto) y dentro de la ventana de matching. El primer candidato
-    por `timestamp_ms` es el match; el resto de candidatos del MISMO episodio
-    son `re_alerts` (ADR-011: no son FP). Las alertas no consumidas por ningun
-    episodio caen a `sub_threshold` (si estan dentro de un `sub_threshold_event`
-    de su condicion) o a `unexpected` (FP verdadero) en caso contrario.
+    Por episodio: candidatos = alertas con `condition_id` igual, misma clave (escena o
+    sujeto) y dentro de la ventana. El match sale de un emparejamiento maximo que prefiere
+    el primero por `timestamp_ms`; los demas son `re_alerts` (ADR-011: no son FP). Las que
+    ningun episodio consume caen a `sub_threshold` (dentro de un `sub_threshold_event` de
+    su condicion), a `re_alerts` (repiten un episodio ya acertado que sigue abierto, F2) o
+    a `unexpected` (FP verdadero).
 
     `effective_windows` ya llega resuelto por `_resolve_matching_windows`
     (caller > `ground_truth.provenance.pattern_set_ms` > `DEFAULT_MATCHING_WINDOWS`);
@@ -1198,11 +1198,11 @@ def _evaluate_v2(
         if in_sub_threshold:
             sub_threshold_count += 1
             continue
-        # F2 (ADR-011): la alerta cayo fuera de toda VENTANA de matching pero la
-        # infraccion de su condicion estaba ACTIVA en ese instante. Es una
-        # re_alert (el motor emite en cada confirmacion; suprimir la re-
-        # notificacion es politica de distribucion), no una falsa alarma: en ese
-        # momento habia una violacion real. Contarla FP deflacionaba precision.
+        # F2 (ADR-011): la alerta cayo fuera de toda VENTANA de matching, pero REPITE un
+        # episodio que ya tiene su alerta acertada y sigue abierto. Es una re_alert (el
+        # motor emite en cada confirmacion; suprimir la re-notificacion es politica de
+        # distribucion), no una falsa alarma. Si el episodio no tiene acierto (alerta
+        # prematura o tardia), es falsa alarma aunque la infraccion este activa.
         if _alert_repeats_matched_episode(alert, matched_spans, tolerance_ms):
             re_alerts_count += 1
             continue

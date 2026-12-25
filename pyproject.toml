@@ -55,7 +55,7 @@ extend-exclude = ["src/eovrt_control/trackers/_vendor"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-# tests/labs requiere el extra pesado [labs] (numpy/torch/cv2) y se corre explicito:
+# tests/labs requiere el extra pesado [labs] (torch/cv2) y se corre explicito:
 #   pytest tests/labs
 addopts = "--ignore=tests/labs"
 markers = [

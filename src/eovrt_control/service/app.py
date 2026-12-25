@@ -22,7 +22,8 @@ async def _lifespan(app: FastAPI):
     app.state.manager = RunManager(settings)
     logger.info("control-plane listo (runs_dir=%s)", settings.runs_dir)
     yield
-    # SIGTERM/shutdown: cerrar el bus desbloquea el hilo de una corrida live.
+    # SIGTERM/shutdown: se pide la parada; la fuente la ve entre lecturas y cierra su
+    # socket en su propio hilo.
     app.state.manager.shutdown()
     app.state.manager.join_active(timeout=10.0)
 

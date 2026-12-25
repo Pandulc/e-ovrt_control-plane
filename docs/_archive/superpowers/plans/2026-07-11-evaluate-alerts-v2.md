@@ -1,5 +1,8 @@
 # `evaluate-alerts` v2 — matching episodio en ms, `re_alerts` y aplicabilidad
 
+> **Es archivo: un plan de julio de 2026.** No cuenta cómo funciona hoy; eso está en [la documentación](../../../README.md).
+> Las menciones a «docs/operacion», «doc N» o a una ADR sin enlace son del cuaderno interno del equipo, que no se publica.
+
 > **EJECUTADO el 2026-07-11.** Las 5 tareas están completas (control-plane **192 passed**, ruff
 > limpio; revisión final de rama: LISTO CON RESERVAS, sin Critical/Important bloqueante).
 > Resultados, evidencia y deuda: `docs/operacion/52-evaluate-alerts-v2.md` (repo `docs`).
