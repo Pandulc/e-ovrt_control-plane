@@ -54,7 +54,7 @@ Lo que aplica a este repo, de la decision del proyecto:
   original, incluida la frontera experimental/operacional (seccion 2).
 - `docs/specs/41-control-plane.md` secciones 5 y 9 (config de corrida, regla
   anti-ambiguedad).
-- Citas en este repo: `src/eovrt_control/config.py:197,202`,
+- Citas en este repo: `src/eovrt_control/config.py:304,309`,
   `src/eovrt_control/service/run_request.py:15`,
   `src/eovrt_control/service/settings.py:1`,
   `src/eovrt_control/service/run_manager.py:353`.
