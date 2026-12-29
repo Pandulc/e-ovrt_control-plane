@@ -123,7 +123,8 @@ Los tiempos están en `configs/patterns/cr01_cr02_v2.yaml`:
 - **Si no se ve a nadie, la cuenta queda como estaba, pero el tiempo corre.** Si la persona vuelve al rato y sigue sin casco,
   la alerta puede salir en el acto.
 - **El tiempo es el de cada cuadro** (`timestamp_ms`), no el momento en que el motor lo procesa. En un archivo es la posición
-  en el video; con una cámara, la hora en que el plano de medios leyó el cuadro. Si las detecciones llegan sin esa marca, se
+  en el video; con una cámara, la hora del sistema cuando el plano de medios leyó el cuadro: si esa hora se ajusta en medio de
+  una corrida, la espera real cambia. Si las detecciones llegan sin esa marca, se
   cuentan cuadros (`confirm_after_frames` y `resolve_after_frames`). Con imágenes sueltas no hay tiempo que medir: la alerta
   sale en el acto y el resumen avisa que la regla no era aplicable
   ([ADR-0013](decisions/ADR-0013-aplicabilidad-por-temporalidad-de-fuente.md)).
