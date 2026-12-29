@@ -51,6 +51,12 @@ spec 41 (2026-07-09) detecto dos defectos con esa capacidad dentro del motor:
   episodio se reportan como `re_alerts` (metrica de estabilidad), NO como
   falsos positivos — no entran al denominador de precision. FP = alerta fuera
   de todo episodio y todo evento sub-umbral.
+  Como quedo en el evaluador: es `re_alert` la alerta posterior al acierto,
+  mientras el episodio siga abierto en la referencia o no haya vencido la
+  ventana (al principio se reconocia solo dentro de la ventana; se completo
+  el 2026-08-03). Una alerta
+  durante el episodio pero fuera de la ventana, si el episodio no tiene
+  acierto previo, es falsa alarma.
 - La metrica de "no molestar dos veces" se medira en el tramo de distribucion,
   separada de la alerta interna.
 - El pattern set vigente documenta la decision en su propia descripcion
@@ -68,5 +74,5 @@ spec 41 (2026-07-09) detecto dos defectos con esa capacidad dentro del motor:
   — evaluador a nivel episodio con `re_alerts`.
 - Archivo local: `docs/_archive/superpowers/plans/2026-07-11-evaluate-alerts-v2.md`.
 - Citas en este repo: `configs/patterns/cr01_cr02_v2.yaml` (descripcion),
-  `src/eovrt_control/evaluation/temporal.py:371,952,1079,1145`,
+  `src/eovrt_control/evaluation/temporal.py:322,429,1010,1141-1144,1202-1207`,
   `configs/_archive/patterns/cr01_cr02_v2_probe.yaml:7`.

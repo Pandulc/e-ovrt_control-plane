@@ -332,13 +332,19 @@ eovrt-control evaluate-alerts \
 ```
 
 - **Cuándo acierta.** La alerta tiene que caer entre 4 y 10 segundos después del inicio anotado de la falta de casco, o entre
-  7 y 20 para la de chaleco. El margen se ensancha con la incertidumbre que declara la propia referencia.
+  7 y 20 para la de chaleco. El margen se ensancha en los dos extremos con la tolerancia que declara la
+  propia referencia (0,5 s en la del proyecto). Eso no acorta la espera del motor, que cuenta desde su primera evidencia.
 - **No mira a quién señala.** La referencia del proyecto marca los episodios para la escena, así que alcanza con que coincidan la
   condición, el clip y el momento. Con varias personas en el cuadro, un acierto puede ser de otra. Si la referencia trae
   episodios por persona (`level: subject`), se compara también la identidad.
 - **Qué informa.** Episodios esperados, detectados y perdidos, falsas alarmas, precisión, recall y F1. Las alertas repetidas de
-  un mismo episodio se cuentan aparte (`re_alerts`): no son falsas alarmas. Las que salen durante una falta anotada más corta
-  que la espera de la regla también van aparte (`sub_threshold_count`).
+  un mismo episodio se cuentan aparte (`re_alerts`): no son falsas alarmas ni entran en el F1. Son las posteriores al acierto,
+  mientras la falta siga abierta en la referencia o no haya vencido la ventana. Las que salen durante una falta anotada más
+  corta que la espera de la regla también van aparte (`sub_threshold_count`). Fuera de esos dos casos, en un clip sin
+  infracciones cada repetición es una falsa alarma más.
+- **Cada evaluación es de un clip.** Para un conjunto de clips se suman los aciertos, las falsas alarmas y los perdidos de los
+  que tienen episodios, y con esos totales se calcula una sola precisión, un recall y un F1 (promedio micro). No se promedian
+  los F1. Lo hace `aggregate_clip_campaign.py`, en `e-ovrt_datasets`.
 - **Un clip sin infracciones** no tiene recall: se informan sus falsas alarmas y cuántas serían por hora.
 - **Un episodio demasiado cerca del final del clip** que no recibió su alerta queda fuera del recall (`metric_censored`), porque
   el video termina antes que el plazo para alertar. Si la recibió, cuenta como acierto. En los clips del proyecto no hubo

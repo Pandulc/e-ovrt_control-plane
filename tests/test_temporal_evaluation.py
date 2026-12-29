@@ -653,7 +653,7 @@ def test_v2_overlapping_episode_windows_do_not_share_a_matched_alert(tmp_path) -
 
 
 def test_v2_default_matching_windows_full_scenario(tmp_path) -> None:
-    """Ejercita las bandas DEFAULT de Tabla D.4 (`matching_windows=None`) con un
+    """Ejercita las bandas DEFAULT de Tabla 24 (`matching_windows=None`) con un
     escenario completo: match + re_alert + FP fuera de ventana + sub_threshold_event.
     CR-01 default: persistencia_min_ms=4000, t_alert_max_ms=10000 -> ventana del
     episodio (start_ms=1000) es [5000, 11000]."""

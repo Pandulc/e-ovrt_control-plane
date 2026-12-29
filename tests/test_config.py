@@ -24,8 +24,8 @@ def test_load_replay_config_resolves_patterns_file() -> None:
 def test_cr01_cr02_v2_pattern_set_matches_informe() -> None:
     """Task 6: pattern set oficial de plataforma alineado al informe (spec 41 SS7).
 
-    Valores verbatim (Tabla 24/D.4): CR-01 severidad high, confirm 4000ms,
-    resolve 2000ms; CR-02 severidad medium, confirm 7000ms, resolve 3000ms;
+    Valores del informe (la Tabla 24 trae los plazos máximos de alerta, no
+    estas esperas): CR-01 severidad high, confirm 4000ms, resolve 2000ms; CR-02 severidad medium, confirm 7000ms, resolve 3000ms;
     ambos granularity scene, sin cooldown (ADR-011) ni memoria de cobertura
     (ADR-012, inaplicable bajo escena).
     """

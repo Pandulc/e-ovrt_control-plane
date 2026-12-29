@@ -63,7 +63,8 @@ Adopta el Camino B del informe (seccion 17.3.13).
 - El vocabulario es contrato: los consumidores (reporte consolidado del
   experimental-setup, webconsole) agregan sin recalcular.
 - Con >= 1 episodio evaluable el recall es un numero real sobre los evaluables;
-  los censurados se reportan aparte (`temporal.py:1156`, `:339`).
+  los censurados se reportan aparte (`_episode_metric_censored`,
+  `temporal.py:249` y `:1157-1172`).
 - Los estados nuevos son aditivos: `schema_version` de los artefactos no cambia.
 
 ## Fuentes
@@ -83,5 +84,5 @@ Adopta el Camino B del informe (seccion 17.3.13).
   estados en el evaluador temporal; `docs/operacion/57-...duracion-clips.md`
   seccion 6.7 y `58-plan-cierre...md` (A2, censura) — commit `b3c6cc8`.
 - Citas en este repo: `src/eovrt_control/contracts/metrics.py:11`,
-  `src/eovrt_control/evaluation/temporal.py:339,371,374,406,573,760,943,1092,1156`,
+  `src/eovrt_control/evaluation/temporal.py:249,434,633,1006,1038,1157,1236-1256`,
   `src/eovrt_control/metrics/latency.py`.

@@ -59,8 +59,8 @@ class TemporalGroundTruth(BaseModel):
 
 
 class SubThresholdEvent(BaseModel):
-    """Evento real pero no alertable (spec 43 SS4.1): permite distinguir un FP
-    verdadero de una alerta a un evento sub-umbral."""
+    """Falta anotada mas corta que la persistencia minima (spec 43 SS4.1): permite distinguir
+    un FP verdadero de una alerta que sale durante ella. Esa alerta no es FP ni acierto."""
 
     condition_id: str
     start_ms: float
@@ -142,16 +142,16 @@ class ClipGroundTruthV2(BaseModel):
 
 class MatchingWindow(BaseModel):
     """Ventana de matching alerta<->episodio (spec 43 SS4.1). La alerta legitima
-    cae en [start_ms + persistencia_min, start_ms + t_alert_max]."""
+    cae en [start_ms + persistencia_min, start_ms + t_alert_max], +-tolerancia del GT."""
 
     persistencia_min_ms: float
     t_alert_max_ms: float
 
 
 # Persistencias alineadas al pattern set oficial del motor
-# (`configs/patterns/cr01_cr02_v2.yaml`, que cita la Tabla 24/D.4 del informe):
+# (`configs/patterns/cr01_cr02_v2.yaml`, rangos por severidad del informe, SS17.1.5.2):
 # CR-01 confirm_after_ms=4000, CR-02 confirm_after_ms=7000. Los techos
-# t_alert_max_ms si son Tabla D.4 (spec 43 SS4.1 / SS10) y no se tocan.
+# t_alert_max_ms son los de la Tabla 24 (spec 43 SS4.1 / SS10) y no se tocan.
 # Parametrizable: el fixture sintetico usa timings comprimidos y el evaluador
 # acepta un override por corrida/pattern set.
 DEFAULT_MATCHING_WINDOWS: dict[str, MatchingWindow] = {
@@ -193,7 +193,7 @@ def _resolve_matching_windows(
          paso ventanas. El `t_alert_max_ms` se toma igual del default de esa
          condicion: provenance versiona persistencia, nunca el techo de
          latencia (spec 43 SS4.1 no lo versiona por clip).
-      3. `DEFAULT_MATCHING_WINDOWS` (Tabla D.4): si no hay caller ni provenance
+      3. `DEFAULT_MATCHING_WINDOWS` (techos de la Tabla 24): si no hay caller ni provenance
          para esa condicion.
 
     Si provenance trae una `condition_id` sin entrada en
@@ -327,8 +327,8 @@ def _alert_repeats_matched_episode(
     episodio activo hasta 19933 ms — no hay nada falso en esa alerta.
 
     Se exige que la alerta sea POSTERIOR al match. Una alerta ANTERIOR al borde
-    inferior de la ventana es *prematura* (el motor confirmo sin haber acumulado
-    la persistencia), no una repeticion: esa sigue siendo FP, y los gates de
+    inferior de la ventana es *prematura* (el motor cumplio su espera, pero con
+    evidencia anterior al episodio), no una repeticion: esa sigue siendo FP, y los gates de
     `test_evaluate_alerts_v2_gate` / `test_temporal_evaluation` lo fijan.
     """
     if alert.timestamp_ms is None:
@@ -1145,7 +1145,7 @@ def _evaluate_v2(
 
     # F2: (episodio, ts del match) de los episodios efectivamente confirmados —
     # base para distinguir una re_alert (posterior al match, infraccion activa)
-    # de una alerta prematura (anterior, sin persistencia acumulada = FP).
+    # de una alerta prematura (anterior a la ventana = FP).
     matched_spans: list[tuple[ClipEpisodeV2, float]] = []
     for slot, (_index, episode, window) in enumerate(episodes_with_window):
         matched_alert = slot_to_alert.get(slot)
