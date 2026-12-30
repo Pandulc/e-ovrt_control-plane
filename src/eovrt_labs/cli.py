@@ -8,7 +8,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-app = typer.Typer(help="E-OVRT labs: generacion de detecciones y visualizacion.")
+app = typer.Typer(help="E-OVRT-VDP labs: generacion de detecciones y visualizacion.")
 console = Console()
 
 

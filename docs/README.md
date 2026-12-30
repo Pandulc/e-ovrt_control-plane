@@ -74,7 +74,7 @@ está en estas páginas.
 | ADR-006 y ADR-008 a ADR-013 | Los mismos temas que las ADR de cuatro cifras de esta página | [Decisiones](#decisiones) |
 | spec 41 | El diseño del motor | [Cómo funciona](architecture.md) |
 | spec 43, doc 52, 57, 59 y 85 | La referencia de los clips y cómo se comparan las alertas con ella | [Evaluar las alertas](architecture.md#evaluar-las-alertas-contra-una-referencia) |
-| spec 44 y spec 2026-10-23 | La consola web y su pantalla de demostración | [La consola](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/webconsole/README.md) |
+| spec 44 y spec 2026-10-23 | La consola web y su pantalla de demostración | [La consola](https://github.com/simonll4/e-ovrt-vdp-experimental-setup/blob/main/webconsole/README.md) |
 | DBE, EBE | Corrida fuera de línea y corrida en vivo | [Tres maneras de correrlo](architecture.md#tres-maneras-de-correrlo) |
 | F-84.5, F-DR9 y parecidos | Un hallazgo numerado de ese cuaderno | El comentario dice qué se encontró |
 

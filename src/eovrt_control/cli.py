@@ -13,7 +13,7 @@ from eovrt_control.runtime.live import run_live
 from eovrt_control.runtime.replay import run_replay
 
 
-app = typer.Typer(help="E-OVRT control plane")
+app = typer.Typer(help="E-OVRT-VDP control plane")
 console = Console()
 
 

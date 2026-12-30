@@ -6,8 +6,8 @@
 > obra y avisa cuando una persona está sin casco o sin chaleco de alta visibilidad.
 >
 > [Qué es el proyecto](https://github.com/simonll4/e-ovrt-vdp) ·
-> [Resultados finales](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/results/README.md) ·
-> [Levantar la plataforma completa](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/infra/platform/README.md) ·
+> [Resultados finales](https://github.com/simonll4/e-ovrt-vdp-experimental-setup/blob/main/results/README.md) ·
+> [Levantar la plataforma completa](https://github.com/simonll4/e-ovrt-vdp-experimental-setup/blob/main/infra/platform/README.md) ·
 > [El informe](https://github.com/simonll4/e-ovrt-vdp/blob/main/informe/README.md)
 
 Recibe, cuadro por cuadro, las cajas de las personas, los cascos y los chalecos que encontró el detector. Se fija si a alguien
@@ -75,7 +75,7 @@ Las «unidades» son cuadros. Las dos alertas quedan en `runs/simulated_cr01_cr0
 2 segundos y falta de chaleco a los 2,5. Para que la escena sea corta, este ejemplo confirma al segundo; la regla de la
 plataforma espera 4 y 7 segundos.
 
-Con [e-ovrt_alert-distribution](https://github.com/simonll4/e-ovrt_alert-distribution#probarlo) instalado al lado, el tramo que sigue
+Con [e-ovrt-vdp-alert-distribution](https://github.com/simonll4/e-ovrt-vdp-alert-distribution#probarlo) instalado al lado, el tramo que sigue
 toma esas dos alertas y arma los avisos, sin enviarlos:
 
 ```bash
@@ -109,10 +109,10 @@ Lo que sigue necesita algo más:
 | Repositorio | Qué hace | Puerto |
 |---|---|---|
 | [e-ovrt-vdp](https://github.com/simonll4/e-ovrt-vdp) | La portada: qué es el proyecto, cómo funciona y qué resultados dio | — |
-| [e-ovrt_media-plane](https://github.com/simonll4/e-ovrt_media-plane) | Plano de medios: recibe video o imágenes y detecta personas, cascos y chalecos | `:8080` |
+| [e-ovrt-vdp-media-plane](https://github.com/simonll4/e-ovrt-vdp-media-plane) | Plano de medios: recibe video o imágenes y detecta personas, cascos y chalecos | `:8080` |
 | **[e-ovrt_control-plane](https://github.com/Pandulc/e-ovrt_control-plane)** | **Plano de control: aplica las reglas y confirma la alerta cuando la falta se sostiene** ← este repositorio | `:8081` |
-| [e-ovrt_alert-distribution](https://github.com/simonll4/e-ovrt_alert-distribution) | Distribución: entrega cada alerta confirmada por MQTT | `:8082` |
-| [e-ovrt_experimental-setup](https://github.com/simonll4/e-ovrt_experimental-setup) | Experimentos, resultados, consola web y despliegue de la plataforma completa | `:8090` |
+| [e-ovrt-vdp-alert-distribution](https://github.com/simonll4/e-ovrt-vdp-alert-distribution) | Distribución: entrega cada alerta confirmada por MQTT | `:8082` |
+| [e-ovrt-vdp-experimental-setup](https://github.com/simonll4/e-ovrt-vdp-experimental-setup) | Experimentos, resultados, consola web y despliegue de la plataforma completa | `:8090` |
 | [e-ovrt_datasets](https://github.com/Pandulc/e-ovrt_datasets) | Datos: bancos de evaluación, anotaciones de referencia y los scripts que los arman | — |
 
 ## Qué hay en cada carpeta

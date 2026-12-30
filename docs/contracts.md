@@ -73,7 +73,7 @@ la regla lo use y la alerta lo lleve se tocan tres lugares de `src/eovrt_control
 Como el campo es opcional, la versión del formato no cambia: las corridas viejas se siguen leyendo, y la distribución no falla
 por un campo que no usa. Así entró `track_id` en la detección. La velocidad es un ejemplo: no está hecha.
 
-Los otros dos tramos: cómo [agrega el dato el plano de medios](https://github.com/simonll4/e-ovrt_media-plane/blob/main/docs/contracts.md#cómo-sumar-un-dato-al-evento) y cómo [llega al aviso](https://github.com/simonll4/e-ovrt_alert-distribution/blob/main/docs/04-contratos-y-artefactos.md#cómo-sumar-un-dato-al-aviso).
+Los otros dos tramos: cómo [agrega el dato el plano de medios](https://github.com/simonll4/e-ovrt-vdp-media-plane/blob/main/docs/contracts.md#cómo-sumar-un-dato-al-evento) y cómo [llega al aviso](https://github.com/simonll4/e-ovrt-vdp-alert-distribution/blob/main/docs/04-contratos-y-artefactos.md#cómo-sumar-un-dato-al-aviso).
 
 ## La configuración de una corrida
 
@@ -308,4 +308,4 @@ el proceso se corta de golpe, pueden faltar las últimas líneas. Se recuperan v
 `detections.jsonl` del plano de medios, que sí se guarda cuadro por cuadro.
 
 **Si se cae un servicio entero**, qué se pierde, cómo se nota y cómo se recupera está en una sola tabla, para todos los tramos:
-[Si algo se cae](https://github.com/simonll4/e-ovrt_alert-distribution/blob/main/docs/05-integracion-con-la-plataforma.md#si-algo-se-cae).
+[Si algo se cae](https://github.com/simonll4/e-ovrt-vdp-alert-distribution/blob/main/docs/05-integracion-con-la-plataforma.md#si-algo-se-cae).

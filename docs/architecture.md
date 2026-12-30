@@ -242,7 +242,7 @@ Los cuatro `sens` tienen también su versión por sujeto, con el mismo nombre te
 Si es del mismo tipo (a una persona le falta algo que se lleva puesto), alcanza con la configuración. Con guantes serían tres pasos:
 
 1. **Que el modelo los busque.** La palabra va en el pedido al plano de medios, junto a las otras
-   ([Las palabras](https://github.com/simonll4/e-ovrt_media-plane/blob/main/docs/usage.md#las-palabras)). El `id` es el nombre que va a
+   ([Las palabras](https://github.com/simonll4/e-ovrt-vdp-media-plane/blob/main/docs/usage.md#las-palabras)). El `id` es el nombre que va a
    leer la regla:
 
    ```json
@@ -306,7 +306,7 @@ Las cuentas en el tiempo, el seguimiento y la entrega de los avisos quedan como 
 
 - **Un casco que el detector no ve es, para la regla, un casco que falta.** El motor no distingue «no lo tiene» de «no se
   alcanza a ver». En video de obra real, de ahí sale la mayor parte de las falsas alarmas: ver «¿Qué pasa en obra real?» en los
-  [resultados finales](https://github.com/simonll4/e-ovrt_experimental-setup/blob/main/results/README.md).
+  [resultados finales](https://github.com/simonll4/e-ovrt-vdp-experimental-setup/blob/main/results/README.md).
 - **Un casco en la mano puede contar como puesto**, si está a la altura de la región.
 - **Por escena, dos personas pueden sumar para la misma alerta.** Si una se pone el casco justo cuando otra se lo saca, la
   cuenta no se corta. Con varias personas corresponde la lectura por sujeto.
